@@ -1,26 +1,119 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f7f3ea;
+  --paper-deep: #eee8dc;
+  --ink: #312b25;
+  --ink-muted: #6f665c;
+  --ink-soft: #968c81;
+  --post-red: #b8493f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-deep: var(--paper-deep);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-soft: var(--ink-soft);
+  --color-post-red: var(--post-red);
+  --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --font-serif: "Songti SC", SimSun, Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* { box-sizing: border-box; }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background-color: var(--paper);
+  background-image: radial-gradient(circle at 15% 20%, rgba(255,255,255,.72), transparent 24rem), radial-gradient(rgba(49,43,37,.045) .55px, transparent .55px);
+  background-size: auto, 5px 5px;
+  color: var(--ink);
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+}
+
+::selection { background: rgba(184,73,63,.2); }
+a, button { -webkit-tap-highlight-color: transparent; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outline-offset: 3px; }
+
+.button-primary, .button-secondary {
+  display: inline-flex;
+  min-height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: .625rem;
+  border-radius: 999px;
+  padding: .8rem 1.4rem;
+  font-size: .9375rem;
+  font-weight: 600;
+  transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.button-primary { border: 1px solid var(--post-red); background: var(--post-red); color: #fffaf2; box-shadow: 0 7px 20px rgba(126,49,43,.16); }
+.button-primary:not(:disabled):hover { transform: translateY(-2px); background: #a93e35; box-shadow: 0 10px 24px rgba(126,49,43,.22); }
+.button-secondary { border: 1px solid rgba(49,43,37,.18); background: rgba(247,243,234,.62); color: var(--ink); }
+.button-secondary:hover { transform: translateY(-2px); border-color: rgba(49,43,37,.34); background: rgba(255,255,255,.55); }
+.eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .18em; color: var(--post-red); }
+
+.postcard, .create-panel {
+  background-color: #fffaf0;
+  background-image: linear-gradient(105deg, rgba(255,255,255,.35), transparent 38%), radial-gradient(rgba(49,43,37,.07) .5px, transparent .65px);
+  background-size: auto, 4px 4px;
+}
+
+.postcard {
+  container-type: inline-size;
+  border: 1px solid rgba(49,43,37,.14);
+  border-radius: 3cqw;
+  box-shadow: 0 2px 0 rgba(255,255,255,.8) inset, 0 24px 55px rgba(49,43,37,.18);
+}
+
+.postcard-frame {
+  position: absolute;
+  inset: 5.5cqw;
+  padding: 4.8cqw;
+}
+
+.postcard-row { gap: 2.75cqw; }
+.postcard-bottom { gap: 3.45cqw; }
+.postcard-kicker { font-size: 2.07cqw; letter-spacing: .22em; line-height: 1.35; }
+.postcard-title { margin-top: 1.38cqw; font-size: 4.14cqw; line-height: 1.35; }
+.postcard-message { font-size: 2.76cqw; line-height: 4.83cqw; }
+
+.stamp {
+  width: 16.55cqw;
+  height: 16.55cqw;
+  background-color: var(--post-red);
+  clip-path: polygon(0 7%,4% 7%,4% 2%,10% 2%,10% 7%,16% 7%,16% 2%,22% 2%,22% 7%,28% 7%,28% 2%,34% 2%,34% 7%,40% 7%,40% 2%,46% 2%,46% 7%,52% 7%,52% 2%,58% 2%,58% 7%,64% 7%,64% 2%,70% 2%,70% 7%,76% 7%,76% 2%,82% 2%,82% 7%,88% 7%,88% 2%,94% 2%,94% 7%,100% 7%,100% 93%,96% 93%,96% 98%,90% 98%,90% 93%,84% 93%,84% 98%,78% 98%,78% 93%,72% 93%,72% 98%,66% 98%,66% 93%,60% 93%,60% 98%,54% 98%,54% 93%,48% 93%,48% 98%,42% 98%,42% 93%,36% 93%,36% 98%,30% 98%,30% 93%,24% 93%,24% 98%,18% 98%,18% 93%,12% 93%,12% 98%,6% 98%,6% 93%,0 93%);
+}
+
+.stamp-label { font-size: 1.72cqw; }
+.stamp-number { margin-block: -1.38cqw; font-size: 5.17cqw; line-height: 1; }
+.stamp-meta { font-size: 1.55cqw; }
+
+.postmark {
+  display: grid;
+  height: 12.4cqw;
+  width: 12.4cqw;
+  flex-shrink: 0;
+  place-content: center;
+  gap: .28cqw;
+  border: 1px solid rgba(184,73,63,.55);
+  border-radius: 999px;
+  color: rgba(184,73,63,.75);
+  font-family: "Songti SC", SimSun, Georgia, serif;
+  font-size: 1.93cqw;
+  text-align: center;
+  transform: rotate(-12deg);
+}
+
+.postmark-meta { font-size: 1.38cqw; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
