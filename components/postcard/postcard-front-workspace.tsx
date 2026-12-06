@@ -89,7 +89,7 @@ function getBackMessageTypography(message: string) {
 function BackLetterContent({ message, senderName }: { message: string; senderName: string }) {
   const messageAreaRef = useRef<HTMLDivElement>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
-  const displayedMessage = message || "在这里写下想说的话。";
+  const displayedMessage = (message || "在这里写下想说的话。").replaceAll("~", "～");
   const typography = getBackMessageTypography(message);
 
   useLayoutEffect(() => {
