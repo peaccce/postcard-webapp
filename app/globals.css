@@ -23,12 +23,15 @@
 * { box-sizing: border-box; }
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
+  min-width: 20rem;
+  overflow-x: clip;
   background-color: var(--paper);
   background-image: radial-gradient(circle at 15% 20%, rgba(255,255,255,.72), transparent 24rem), radial-gradient(rgba(49,43,37,.045) .55px, transparent .55px);
   background-size: auto, 5px 5px;
@@ -112,6 +115,14 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 }
 
 .postmark-meta { font-size: 1.38cqw; }
+
+.create-workspace {
+  background-color: rgba(238, 232, 220, .58);
+  background-image:
+    linear-gradient(rgba(49, 43, 37, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(49, 43, 37, .045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
