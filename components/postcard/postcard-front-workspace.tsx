@@ -83,7 +83,7 @@ function getBackMessageTypography(message: string) {
     return { fontSize: 2.58, lineHeight: 1.7, placement: "justify-center py-[2cqw]" };
   }
 
-  return { fontSize: 2.8, lineHeight: 1.78, placement: "justify-start pt-[4cqw]" };
+  return { fontSize: 2.8, lineHeight: 1.78, placement: "justify-center py-[2cqw]" };
 }
 
 function BackLetterContent({ message, senderName }: { message: string; senderName: string }) {
