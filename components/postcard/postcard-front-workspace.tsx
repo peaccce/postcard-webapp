@@ -227,6 +227,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
   const [revokedUrl, setRevokedUrl] = useState<string | null>(null);
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isPhotoUploading, setIsPhotoUploading] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
   const draftAccessRef = useRef<DraftAccess | null>(null);
   const persistencePromiseRef = useRef<Promise<DraftAccess | null> | null>(null);
@@ -393,6 +394,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     }
 
     try {
+      setIsPhotoUploading(true);
       setSaveStatus("saving");
       const signingResponse = await fetch(`/api/postcards/${access.id}/photo-upload`, {
         method: "POST",
@@ -430,6 +432,8 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     } catch (uploadFailure) {
       setSaveStatus("error");
       setPersistenceError(uploadFailure instanceof Error ? uploadFailure.message : "照片未能上传，当前页面仍会保留本地预览。");
+    } finally {
+      setIsPhotoUploading(false);
     }
   }
 
@@ -497,6 +501,14 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       setPersistenceError("云端草稿尚未准备好，暂时不能生成链接。");
       return;
     }
+    if (isPhotoUploading) {
+      setPersistenceError("照片仍在上传，请等待显示“已保存到云端”后再寄出。");
+      return;
+    }
+    if (draft.photo && !draft.photo.storagePath) {
+      setPersistenceError("这张照片目前只存在于当前页面，请重新选择并等待上传成功后再寄出。");
+      return;
+    }
 
     try {
       setIsPublishing(true);
@@ -522,9 +534,10 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
 
       const response = await fetch(`/api/postcards/${access.id}/publish`, {
         method: "POST",
-        headers: { "x-postcard-edit-token": access.editToken },
+        headers: { "content-type": "application/json", "x-postcard-edit-token": access.editToken },
+        body: JSON.stringify({ requirePhoto: Boolean(draft.photo) }),
       });
-      if (!response.ok) throw new Error("生成分享链接失败。");
+      if (!response.ok) throw new Error(await readApiError(response, "生成分享链接失败。"));
       const payload = (await response.json()) as { publicSlug: string };
       setShareUrl(`${window.location.origin}/p/${payload.publicSlug}`);
       setRevokedUrl(null);
@@ -560,6 +573,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
 
   const isPreview = draft.stage === "preview";
   const isFront = draft.stage === "front";
+  const hasUnpersistedPhoto = Boolean(draft.photo && !draft.photo.storagePath);
 
   return (
     <>
@@ -615,8 +629,9 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
             <button type="button" onClick={() => goToStage("front")} className="button-secondary w-full">编辑正面</button>
             <button type="button" onClick={() => goToStage("back")} className="button-secondary w-full">编辑反面</button>
-            <button type="button" onClick={publishPostcard} disabled={isPublishing || Boolean(shareUrl)} className="button-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 lg:col-span-1 lg:min-w-40">{isPublishing ? "正在生成链接…" : shareUrl ? "已生成链接" : revokedUrl ? "重新发布并生成新链接" : "确认并生成链接"}</button>
+            <button type="button" onClick={publishPostcard} disabled={isPublishing || isPhotoUploading || hasUnpersistedPhoto || Boolean(shareUrl)} className="button-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 lg:col-span-1 lg:min-w-40">{isPhotoUploading ? "照片上传中…" : isPublishing ? "正在生成链接…" : shareUrl ? "已生成链接" : revokedUrl ? "重新发布并生成新链接" : "确认并生成链接"}</button>
           </div>
+          {hasUnpersistedPhoto ? <p className="mt-3 rounded-xl border border-post-red/20 bg-post-red/8 px-4 py-3 text-sm leading-6 text-post-red" role="alert">照片尚未保存到云端。请返回正面重新选择照片，并等待状态显示“已保存到云端”后再寄出。</p> : null}
           {continueNotice && shareUrl ? (
             <div role="status" className="mt-4 rounded-2xl border border-post-red/15 bg-post-red/8 px-4 py-4 text-center text-sm leading-6 text-ink-muted">
               <div className="publish-postmark" aria-hidden="true"><span>想念邮局</span><span className="publish-postmark-meta">已寄出</span></div>
@@ -665,7 +680,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
                 </label>
               )}
 
-              <p id="photo-help" className="px-1 text-xs leading-5 text-ink-soft">支持 JPG、PNG、WebP，单张不超过 15 MB。照片不会上传到服务器。</p>
+              <p id="photo-help" className="px-1 text-xs leading-5 text-ink-soft">支持 JPG、PNG、WebP，单张不超过 15 MB。照片会保存到云端，用于生成可分享的明信片。</p>
               {error ? <p id="photo-error" role="alert" className="rounded-xl border border-post-red/20 bg-post-red/8 px-4 py-3 text-sm leading-6 text-post-red">{error}</p> : <span id="photo-error" />}
 
               <div className="rounded-2xl border border-ink/10 bg-paper/55 p-5">

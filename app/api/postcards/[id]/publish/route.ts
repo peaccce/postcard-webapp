@@ -16,6 +16,16 @@ export async function POST(request: Request, context: PublishRouteContext) {
     const { id } = await context.params;
     const postcard = await findPostcardForEditing(id, editToken);
     if (!postcard) return apiError("没有找到可发布的明信片。", 404);
+    let requirePhoto = false;
+    try {
+      const payload = (await request.json()) as { requirePhoto?: unknown };
+      requirePhoto = payload.requirePhoto === true;
+    } catch {
+      // Older clients may publish without a request body.
+    }
+    if (requirePhoto && !postcard.photo_path) {
+      return apiError("照片尚未保存到云端，请重新上传后再寄出。", 409);
+    }
     const supabase = createSupabaseAdmin();
     const latestLink = await findLatestPublicLink(id);
     if (latestLink?.status === "active") {
