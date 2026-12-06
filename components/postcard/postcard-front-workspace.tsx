@@ -4,6 +4,11 @@ import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { createSupabaseBrowser } from "@/lib/supabase/browser";
+import {
+  ACTIVE_DRAFT_STORAGE_KEY,
+  historyEntryFromPostcard,
+  upsertPostcardHistory,
+} from "@/lib/postcards/local-history";
 import type { PersistedPostcard, PostcardDraft, PostcardPhoto, PostcardStage } from "@/types/postcard";
 
 type PostcardSide = "front" | "back";
@@ -12,7 +17,6 @@ const MAX_PHOTO_SIZE = 15 * 1024 * 1024;
 const ACCEPTED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACCEPTED_PHOTO_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 const PHOTO_INPUT_ID = "postcard-photo";
-const DRAFT_STORAGE_KEY = "postcard-webapp:draft-access";
 
 interface DraftAccess {
   id: string;
@@ -220,6 +224,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
   const [saveStatus, setSaveStatus] = useState<"local" | "saving" | "saved" | "error">("local");
   const [persistenceError, setPersistenceError] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [revokedUrl, setRevokedUrl] = useState<string | null>(null);
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
@@ -232,7 +237,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
 
     async function initializePersistence(): Promise<DraftAccess | null> {
       try {
-        const stored = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+        const stored = window.localStorage.getItem(ACTIVE_DRAFT_STORAGE_KEY);
         const parsed = stored ? (JSON.parse(stored) as Partial<DraftAccess>) : null;
         let access = parsed && typeof parsed.id === "string" && typeof parsed.editToken === "string"
           ? { id: parsed.id, editToken: parsed.editToken }
@@ -246,6 +251,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
             const payload = (await response.json()) as { postcard: PersistedPostcard };
             if (!cancelled) {
               const persisted = payload.postcard;
+              upsertPostcardHistory(historyEntryFromPostcard(persisted, access.editToken));
               setDraft({
                 stage: persisted.stage,
                 photo: persisted.photo?.objectUrl ? persisted.photo : null,
@@ -254,14 +260,17 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
                 senderName: persisted.senderName,
                 recipientName: persisted.recipientName,
               });
-              if (persisted.status === "published") {
+              if (persisted.status === "published" && persisted.linkStatus === "active") {
                 setShareUrl(`${window.location.origin}/p/${persisted.publicSlug}`);
                 setOpenedAt(persisted.openedAt);
+                setContinueNotice(true);
+              } else if (persisted.linkStatus === "revoked") {
+                setRevokedUrl(`${window.location.origin}/p/${persisted.publicSlug}`);
                 setContinueNotice(true);
               }
             }
           } else if (response.status === 404 || response.status === 401) {
-            window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+            window.localStorage.removeItem(ACTIVE_DRAFT_STORAGE_KEY);
             access = null;
           } else {
             throw new Error(await readApiError(response, "无法恢复云端草稿。"));
@@ -271,9 +280,10 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
         if (!access) {
           const response = await fetch("/api/postcards", { method: "POST" });
           if (!response.ok) throw new Error(await readApiError(response, "无法创建云端草稿。"));
-          const payload = (await response.json()) as { postcard: { id: string }; editToken: string };
+          const payload = (await response.json()) as { postcard: { id: string; publicSlug: string; status: "draft"; createdAt: string; updatedAt: string }; editToken: string };
           access = { id: payload.postcard.id, editToken: payload.editToken };
-          window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(access));
+          window.localStorage.setItem(ACTIVE_DRAFT_STORAGE_KEY, JSON.stringify(access));
+          upsertPostcardHistory({ ...access, publicSlug: null, revokedSlugs: [], status: "draft", recipientName: "", frontCaption: initialDraft.frontCaption, createdAt: payload.postcard.createdAt, updatedAt: payload.postcard.updatedAt });
         }
 
         if (!cancelled) {
@@ -295,7 +305,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialDraft.frontCaption]);
 
   useEffect(() => {
     return () => {
@@ -304,7 +314,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
   }, []);
 
   useEffect(() => {
-    if (!persistenceReady || !draftAccessRef.current || shareUrl) return;
+    if (!persistenceReady || !draftAccessRef.current || shareUrl || revokedUrl) return;
     const timeout = window.setTimeout(() => {
       const access = draftAccessRef.current;
       if (!access) return;
@@ -336,7 +346,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     }, 700);
 
     return () => window.clearTimeout(timeout);
-  }, [draft.frontCaption, draft.message, draft.recipientName, draft.senderName, draft.stage, persistenceReady, shareUrl]);
+  }, [draft.frontCaption, draft.message, draft.recipientName, draft.senderName, draft.stage, persistenceReady, revokedUrl, shareUrl]);
 
   useEffect(() => {
     if (!shareUrl || !draftAccessRef.current || openedAt) return;
@@ -492,21 +502,23 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       setIsPublishing(true);
       setPersistenceError(null);
       await saveQueueRef.current;
-      const saveResponse = await fetch(`/api/postcards/${access.id}`, {
-        method: "PATCH",
-        headers: {
-          "content-type": "application/json",
-          "x-postcard-edit-token": access.editToken,
-        },
-        body: JSON.stringify({
-          stage: "preview",
-          frontCaption: draft.frontCaption,
-          message: draft.message,
-          senderName: draft.senderName,
-          recipientName: draft.recipientName,
-        }),
-      });
-      if (!saveResponse.ok) throw new Error("发布前保存失败。");
+      if (!revokedUrl) {
+        const saveResponse = await fetch(`/api/postcards/${access.id}`, {
+          method: "PATCH",
+          headers: {
+            "content-type": "application/json",
+            "x-postcard-edit-token": access.editToken,
+          },
+          body: JSON.stringify({
+            stage: "preview",
+            frontCaption: draft.frontCaption,
+            message: draft.message,
+            senderName: draft.senderName,
+            recipientName: draft.recipientName,
+          }),
+        });
+        if (!saveResponse.ok) throw new Error("发布前保存失败。");
+      }
 
       const response = await fetch(`/api/postcards/${access.id}/publish`, {
         method: "POST",
@@ -515,12 +527,34 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       if (!response.ok) throw new Error("生成分享链接失败。");
       const payload = (await response.json()) as { publicSlug: string };
       setShareUrl(`${window.location.origin}/p/${payload.publicSlug}`);
+      setRevokedUrl(null);
       setContinueNotice(true);
       setSaveStatus("saved");
+      const now = new Date().toISOString();
+      upsertPostcardHistory({ id: access.id, editToken: access.editToken, publicSlug: payload.publicSlug, revokedSlugs: [], status: "published", recipientName: draft.recipientName, frontCaption: draft.frontCaption, createdAt: now, updatedAt: now });
     } catch (publishFailure) {
       setPersistenceError(publishFailure instanceof Error ? publishFailure.message : "暂时无法生成链接，请稍后重试。");
     } finally {
       setIsPublishing(false);
+    }
+  }
+
+  async function revokePostcard() {
+    const access = draftAccessRef.current;
+    if (!access || !shareUrl) return;
+    if (!window.confirm("撤回后，当前分享链接将停止访问。已经看过或保存的内容无法收回。确定撤回吗？")) return;
+    try {
+      setPersistenceError(null);
+      const response = await fetch(`/api/postcards/${access.id}/revoke`, { method: "POST", headers: { "x-postcard-edit-token": access.editToken } });
+      if (!response.ok) throw new Error(await readApiError(response, "撤回失败。"));
+      const payload = (await response.json()) as { publicSlug: string };
+      const oldUrl = `${window.location.origin}/p/${payload.publicSlug}`;
+      setRevokedUrl(oldUrl);
+      setShareUrl(null);
+      const now = new Date().toISOString();
+      upsertPostcardHistory({ id: access.id, editToken: access.editToken, publicSlug: payload.publicSlug, revokedSlugs: [payload.publicSlug], status: "revoked", recipientName: draft.recipientName, frontCaption: draft.frontCaption, createdAt: now, updatedAt: now });
+    } catch (revokeFailure) {
+      setPersistenceError(revokeFailure instanceof Error ? revokeFailure.message : "暂时无法撤回，请稍后重试。");
     }
   }
 
@@ -581,7 +615,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
             <button type="button" onClick={() => goToStage("front")} className="button-secondary w-full">编辑正面</button>
             <button type="button" onClick={() => goToStage("back")} className="button-secondary w-full">编辑反面</button>
-            <button type="button" onClick={publishPostcard} disabled={isPublishing || Boolean(shareUrl)} className="button-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 lg:col-span-1 lg:min-w-40">{isPublishing ? "正在生成链接…" : shareUrl ? "已生成链接" : "确认并生成链接"}</button>
+            <button type="button" onClick={publishPostcard} disabled={isPublishing || Boolean(shareUrl)} className="button-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 lg:col-span-1 lg:min-w-40">{isPublishing ? "正在生成链接…" : shareUrl ? "已生成链接" : revokedUrl ? "重新发布并生成新链接" : "确认并生成链接"}</button>
           </div>
           {continueNotice && shareUrl ? (
             <div role="status" className="mt-4 rounded-2xl border border-post-red/15 bg-post-red/8 px-4 py-4 text-center text-sm leading-6 text-ink-muted">
@@ -589,8 +623,11 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               <p>明信片已经发布，可以把下面的链接发给对方。</p>
               <a href={shareUrl} className="mt-2 inline-block break-all font-semibold text-post-red underline decoration-post-red/30 underline-offset-4">{shareUrl}</a>
               <p className="mt-3 text-xs text-ink-soft">{openedAt ? "对方已经打开过这张明信片。" : "等待对方打开明信片。"}</p>
-              <button type="button" onClick={() => { window.localStorage.removeItem(DRAFT_STORAGE_KEY); window.location.reload(); }} className="button-secondary mt-4 min-h-11">制作一张新的明信片</button>
+              <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row"><button type="button" onClick={revokePostcard} className="button-secondary min-h-11 text-post-red">撤回这张明信片</button><button type="button" onClick={() => { window.localStorage.removeItem(ACTIVE_DRAFT_STORAGE_KEY); window.location.reload(); }} className="button-secondary min-h-11">制作一张新的明信片</button></div>
             </div>
+          ) : null}
+          {continueNotice && revokedUrl && !shareUrl ? (
+            <div role="status" className="mt-4 rounded-2xl border border-ink/10 bg-white/45 px-4 py-4 text-center text-sm leading-6 text-ink-muted"><p className="font-semibold text-post-red">分享链接已撤回</p><a href={revokedUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block break-all underline underline-offset-4">查看撤回后的页面</a><p className="mt-2 text-xs text-ink-soft">需要再次寄出时，请点击“重新发布并生成新链接”。旧链接不会恢复。</p></div>
           ) : null}
         </section>
       ) : (

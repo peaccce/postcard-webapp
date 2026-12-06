@@ -15,7 +15,21 @@ export default async function ReceivedPostcardPage({ params }: { params: Promise
   await connection();
   if (!isSupabaseConfigured()) notFound();
   const { slug } = await params;
-  const postcard = await findPublishedPostcard(slug);
+  const result = await findPublishedPostcard(slug);
+  if (!result) notFound();
+  if (result.link.status === "revoked") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-paper px-4 text-ink">
+        <section className="w-full max-w-lg rounded-3xl border border-ink/10 bg-white/45 p-8 text-center shadow-[0_16px_45px_rgba(49,43,37,0.06)]">
+          <p className="eyebrow">链接已撤回</p>
+          <h1 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">这张明信片已经被寄件人撤回</h1>
+          <p className="mt-4 text-sm leading-7 text-ink-muted">这个分享链接已停止访问。已经看过或保存的内容无法从对方设备中收回。</p>
+          <Link href="/" className="button-secondary mt-6">返回首页</Link>
+        </section>
+      </main>
+    );
+  }
+  const postcard = result.postcard;
   if (!postcard) notFound();
   try {
     await markPostcardOpened(postcard.id);
@@ -23,7 +37,7 @@ export default async function ReceivedPostcardPage({ params }: { params: Promise
     // Read tracking is best-effort and must never block the recipient view.
   }
   const photoUrl = await createPhotoReadUrl(postcard.photo_path);
-  const response = toPostcardResponse(postcard, photoUrl);
+  const response = toPostcardResponse(postcard, photoUrl, result.link);
   const persistedPostcard = {
     ...response,
     photo: response.photo?.objectUrl ? { ...response.photo, objectUrl: response.photo.objectUrl } : null,

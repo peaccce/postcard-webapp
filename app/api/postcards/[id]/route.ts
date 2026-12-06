@@ -1,5 +1,5 @@
 import { apiError, handleApiError, isSameOriginMutation } from "@/lib/api/response";
-import { createPhotoReadUrl, findPostcardForEditing, toPostcardResponse } from "@/lib/postcards/server";
+import { createPhotoReadUrl, findLatestPublicLink, findPostcardForEditing, toPostcardResponse } from "@/lib/postcards/server";
 import { parsePostcardPatch, readEditToken } from "@/lib/postcards/validation";
 import { POSTCARD_PHOTO_BUCKET, createSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -15,7 +15,8 @@ export async function GET(request: Request, context: PostcardRouteContext) {
     const postcard = await findPostcardForEditing(id, editToken);
     if (!postcard) return apiError("没有找到可编辑的明信片。", 404);
     const photoUrl = await createPhotoReadUrl(postcard.photo_path);
-    return Response.json({ postcard: toPostcardResponse(postcard, photoUrl) });
+    const link = await findLatestPublicLink(id);
+    return Response.json({ postcard: toPostcardResponse(postcard, photoUrl, link) });
   } catch (error) {
     return handleApiError(error);
   }

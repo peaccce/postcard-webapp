@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PostcardFrontWorkspace } from "@/components/postcard/postcard-front-workspace";
+import { PostcardHistoryMenu } from "@/components/postcard/postcard-history-menu";
 import { defaultPostcardDraft } from "@/lib/postcard-defaults";
 
 export const metadata: Metadata = {
@@ -26,7 +27,7 @@ export default function CreatePage() {
             <span className="hidden min-[375px]:inline">返回首页</span>
           </Link>
           <p className="whitespace-nowrap text-center text-sm font-semibold tracking-[0.08em] text-ink sm:tracking-[0.12em]">电子明信片</p>
-          <span className="justify-self-end whitespace-nowrap text-right text-xs text-ink-soft">草稿</span>
+          <PostcardHistoryMenu />
         </div>
       </header>
 

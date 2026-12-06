@@ -13,6 +13,7 @@ export interface PersistedPostcard {
   id: string;
   publicSlug: string;
   status: PostcardStatus;
+  linkStatus: "active" | "revoked" | null;
   stage: PostcardStage;
   photo: PostcardPhoto | null;
   frontCaption: string;

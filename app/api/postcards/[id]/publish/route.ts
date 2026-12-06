@@ -1,5 +1,6 @@
 import { apiError, handleApiError, isSameOriginMutation } from "@/lib/api/response";
-import { findPostcardForEditing } from "@/lib/postcards/server";
+import { findLatestPublicLink, findPostcardForEditing } from "@/lib/postcards/server";
+import { createPublicSlug } from "@/lib/postcards/tokens";
 import { readEditToken } from "@/lib/postcards/validation";
 import { createSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
 
@@ -15,20 +16,26 @@ export async function POST(request: Request, context: PublishRouteContext) {
     const { id } = await context.params;
     const postcard = await findPostcardForEditing(id, editToken);
     if (!postcard) return apiError("没有找到可发布的明信片。", 404);
-    if (postcard.status === "published") {
-      return Response.json({ publicSlug: postcard.public_slug, status: postcard.status });
+    const supabase = createSupabaseAdmin();
+    const latestLink = await findLatestPublicLink(id);
+    if (latestLink?.status === "active") {
+      return Response.json({ publicSlug: latestLink.public_slug, status: postcard.status, linkStatus: "active" });
     }
 
-    const supabase = createSupabaseAdmin();
-    const { data, error } = await supabase
+    const publicSlug = latestLink ? createPublicSlug() : postcard.public_slug;
+    const now = new Date().toISOString();
+    const { error: postcardError } = await supabase
       .from("postcards")
-      .update({ status: "published", published_at: new Date().toISOString() })
+      .update({ status: "published", published_at: now, public_slug: publicSlug })
       .eq("id", id)
-      .select("public_slug, status, published_at")
+      .select("id")
       .single();
 
-    if (error) throw error;
-    return Response.json({ publicSlug: data.public_slug, status: data.status, publishedAt: data.published_at });
+    if (postcardError) throw postcardError;
+    const { error: linkError } = await supabase.from("postcard_public_links").insert({ postcard_id: id, public_slug: publicSlug, status: "active" });
+    if (linkError) throw linkError;
+
+    return Response.json({ publicSlug, status: "published", linkStatus: "active", publishedAt: now });
   } catch (error) {
     return handleApiError(error);
   }

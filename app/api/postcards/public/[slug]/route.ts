@@ -9,10 +9,13 @@ export async function GET(_request: Request, context: PublicPostcardRouteContext
 
   try {
     const { slug } = await context.params;
-    const postcard = await findPublishedPostcard(slug);
+    const result = await findPublishedPostcard(slug);
+    if (!result) return apiError("这张明信片不存在或尚未发布。", 404);
+    if (result.link.status === "revoked") return apiError("这张明信片已经被寄件人撤回。", 410);
+    const postcard = result.postcard;
     if (!postcard) return apiError("这张明信片不存在或尚未发布。", 404);
     const photoUrl = await createPhotoReadUrl(postcard.photo_path);
-    return Response.json({ postcard: toPostcardResponse(postcard, photoUrl) });
+    return Response.json({ postcard: toPostcardResponse(postcard, photoUrl, result.link) });
   } catch (error) {
     return handleApiError(error);
   }

@@ -23,6 +23,14 @@ export interface PostcardRecord {
   updated_at: string;
 }
 
+export interface PostcardPublicLinkRecord {
+  postcard_id: string;
+  public_slug: string;
+  status: "active" | "revoked";
+  created_at: string;
+  revoked_at: string | null;
+}
+
 export async function findPostcardForEditing(id: string, editToken: string) {
   const supabase = createSupabaseAdmin();
   const { data, error } = await supabase.from("postcards").select("*").eq("id", id).maybeSingle();
@@ -43,14 +51,32 @@ export async function createPhotoReadUrl(photoPath: string | null) {
 
 export async function findPublishedPostcard(publicSlug: string) {
   const supabase = createSupabaseAdmin();
-  const { data, error } = await supabase
-    .from("postcards")
-    .select("*")
+  const { data: linkData, error: linkError } = await supabase
+    .from("postcard_public_links")
+    .select("postcard_id, public_slug, status, created_at, revoked_at")
     .eq("public_slug", publicSlug)
-    .eq("status", "published")
+    .maybeSingle();
+  if (linkError) throw linkError;
+  const link = linkData as PostcardPublicLinkRecord | null;
+  if (!link) return null;
+  if (link.status === "revoked") return { link, postcard: null };
+
+  const { data, error } = await supabase.from("postcards").select("*").eq("id", link.postcard_id).eq("status", "published").maybeSingle();
+  if (error) throw error;
+  return { link, postcard: data as PostcardRecord | null };
+}
+
+export async function findLatestPublicLink(postcardId: string) {
+  const supabase = createSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("postcard_public_links")
+    .select("postcard_id, public_slug, status, created_at, revoked_at")
+    .eq("postcard_id", postcardId)
+    .order("created_at", { ascending: false })
+    .limit(1)
     .maybeSingle();
   if (error) throw error;
-  return data as PostcardRecord | null;
+  return data as PostcardPublicLinkRecord | null;
 }
 
 export async function markPostcardOpened(id: string) {
@@ -59,11 +85,12 @@ export async function markPostcardOpened(id: string) {
   if (error) throw error;
 }
 
-export function toPostcardResponse(postcard: PostcardRecord, photoUrl: string | null) {
+export function toPostcardResponse(postcard: PostcardRecord, photoUrl: string | null, link?: PostcardPublicLinkRecord | null) {
   return {
     id: postcard.id,
-    publicSlug: postcard.public_slug,
+    publicSlug: link?.public_slug || postcard.public_slug,
     status: postcard.status,
+    linkStatus: link?.status || null,
     stage: postcard.editor_stage,
     photo: postcard.photo_path
       ? {
