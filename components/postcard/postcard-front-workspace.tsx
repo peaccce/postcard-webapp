@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import type { PostcardDraft, PostcardPhoto, PostcardStage } from "@/types/postcard";
+import { createSupabaseBrowser } from "@/lib/supabase/browser";
+import type { PersistedPostcard, PostcardDraft, PostcardPhoto, PostcardStage } from "@/types/postcard";
 
 type PostcardSide = "front" | "back";
 
@@ -11,6 +12,12 @@ const MAX_PHOTO_SIZE = 15 * 1024 * 1024;
 const ACCEPTED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACCEPTED_PHOTO_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 const PHOTO_INPUT_ID = "postcard-photo";
+const DRAFT_STORAGE_KEY = "postcard-webapp:draft-access";
+
+interface DraftAccess {
+  id: string;
+  editToken: string;
+}
 
 const stages: Array<{
   id: PostcardStage;
@@ -177,13 +184,147 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
   const [continueNotice, setContinueNotice] = useState(false);
   const [photoSize, setPhotoSize] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [persistenceReady, setPersistenceReady] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"local" | "saving" | "saved" | "error">("local");
+  const [persistenceError, setPersistenceError] = useState<string | null>(null);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [openedAt, setOpenedAt] = useState<string | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
   const objectUrlRef = useRef<string | null>(null);
+  const draftAccessRef = useRef<DraftAccess | null>(null);
+  const persistencePromiseRef = useRef<Promise<DraftAccess | null> | null>(null);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function initializePersistence(): Promise<DraftAccess | null> {
+      try {
+        const stored = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+        const parsed = stored ? (JSON.parse(stored) as Partial<DraftAccess>) : null;
+        let access = parsed && typeof parsed.id === "string" && typeof parsed.editToken === "string"
+          ? { id: parsed.id, editToken: parsed.editToken }
+          : null;
+
+        if (access) {
+          const response = await fetch(`/api/postcards/${access.id}`, {
+            headers: { "x-postcard-edit-token": access.editToken },
+          });
+          if (response.ok) {
+            const payload = (await response.json()) as { postcard: PersistedPostcard };
+            if (!cancelled) {
+              const persisted = payload.postcard;
+              setDraft({
+                stage: persisted.stage,
+                photo: persisted.photo?.objectUrl ? persisted.photo : null,
+                frontCaption: persisted.frontCaption,
+                message: persisted.message,
+                senderName: persisted.senderName,
+                recipientName: persisted.recipientName,
+              });
+              if (persisted.status === "published") {
+                setShareUrl(`${window.location.origin}/p/${persisted.publicSlug}`);
+                setOpenedAt(persisted.openedAt);
+                setContinueNotice(true);
+              }
+            }
+          } else if (response.status === 404 || response.status === 401) {
+            window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+            access = null;
+          } else {
+            throw new Error("无法恢复云端草稿。");
+          }
+        }
+
+        if (!access) {
+          const response = await fetch("/api/postcards", { method: "POST" });
+          if (!response.ok) throw new Error("无法创建云端草稿。");
+          const payload = (await response.json()) as { postcard: { id: string }; editToken: string };
+          access = { id: payload.postcard.id, editToken: payload.editToken };
+          window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(access));
+        }
+
+        if (!cancelled) {
+          draftAccessRef.current = access;
+          setPersistenceReady(true);
+          setSaveStatus("saved");
+        }
+        return access;
+      } catch (persistenceFailure) {
+        console.error(persistenceFailure);
+        if (!cancelled) {
+          setPersistenceError("云端草稿暂时不可用，当前内容仍可在本页继续编辑。");
+          setSaveStatus("error");
+        }
+        return null;
+      }
+    }
+
+    persistencePromiseRef.current = initializePersistence();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!persistenceReady || !draftAccessRef.current || shareUrl) return;
+    const timeout = window.setTimeout(() => {
+      const access = draftAccessRef.current;
+      if (!access) return;
+      setSaveStatus("saving");
+      saveQueueRef.current = saveQueueRef.current
+        .then(async () => {
+          const response = await fetch(`/api/postcards/${access.id}`, {
+            method: "PATCH",
+            headers: {
+              "content-type": "application/json",
+              "x-postcard-edit-token": access.editToken,
+            },
+            body: JSON.stringify({
+              stage: draft.stage,
+              frontCaption: draft.frontCaption,
+              message: draft.message,
+              senderName: draft.senderName,
+              recipientName: draft.recipientName,
+            }),
+          });
+          if (!response.ok) throw new Error("草稿保存失败。");
+          setSaveStatus("saved");
+          setPersistenceError(null);
+        })
+        .catch((saveFailure) => {
+          console.error(saveFailure);
+          setSaveStatus("error");
+          setPersistenceError("草稿未能保存，请检查网络后继续尝试。");
+        });
+    }, 700);
+
+    return () => window.clearTimeout(timeout);
+  }, [draft.frontCaption, draft.message, draft.recipientName, draft.senderName, draft.stage, persistenceReady, shareUrl]);
+
+  useEffect(() => {
+    if (!shareUrl || !draftAccessRef.current || openedAt) return;
+    const access = draftAccessRef.current;
+    const interval = window.setInterval(async () => {
+      try {
+        const response = await fetch(`/api/postcards/${access.id}`, {
+          headers: { "x-postcard-edit-token": access.editToken },
+        });
+        if (!response.ok) return;
+        const payload = (await response.json()) as { postcard: PersistedPostcard };
+        if (payload.postcard.openedAt) setOpenedAt(payload.postcard.openedAt);
+      } catch {
+        // Status polling is best-effort and should not interrupt the editor.
+      }
+    }, 30_000);
+    return () => window.clearInterval(interval);
+  }, [openedAt, shareUrl]);
 
   function updateDraft<K extends keyof PostcardDraft>(field: K, value: PostcardDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }));
@@ -201,6 +342,55 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     if (objectUrlRef.current) {
       URL.revokeObjectURL(objectUrlRef.current);
       objectUrlRef.current = null;
+    }
+  }
+
+  async function persistPhoto(file: File) {
+    const access = draftAccessRef.current || (await persistencePromiseRef.current);
+    if (!access) {
+      setPersistenceError("云端草稿尚未准备好，请稍后重新选择照片。");
+      return;
+    }
+
+    try {
+      setSaveStatus("saving");
+      const signingResponse = await fetch(`/api/postcards/${access.id}/photo-upload`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-postcard-edit-token": access.editToken,
+        },
+        body: JSON.stringify({ name: file.name, type: file.type, size: file.size }),
+      });
+      if (!signingResponse.ok) throw new Error("无法准备图片上传。");
+      const signed = (await signingResponse.json()) as { path: string; token: string };
+      const supabase = createSupabaseBrowser();
+      const { error: uploadError } = await supabase.storage
+        .from("postcard-photos")
+        .uploadToSignedUrl(signed.path, signed.token, file, { contentType: file.type });
+      if (uploadError) throw uploadError;
+
+      const saveResponse = await fetch(`/api/postcards/${access.id}`, {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-postcard-edit-token": access.editToken,
+        },
+        body: JSON.stringify({ photoPath: signed.path, photoName: file.name, photoType: file.type }),
+      });
+      if (!saveResponse.ok) throw new Error("无法保存图片信息。");
+      updateDraft("photo", {
+        name: file.name,
+        objectUrl: objectUrlRef.current || "",
+        type: file.type,
+        storagePath: signed.path,
+      });
+      setSaveStatus("saved");
+      setPersistenceError(null);
+    } catch (uploadFailure) {
+      console.error(uploadFailure);
+      setSaveStatus("error");
+      setPersistenceError("照片未能上传，当前页面仍会保留本地预览。");
     }
   }
 
@@ -226,13 +416,34 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     updateDraft("photo", photo);
     setPhotoSize(file.size);
     setError(null);
+    void persistPhoto(file);
   }
 
-  function removePhoto() {
+  async function removePhoto() {
     releaseCurrentPhoto();
     updateDraft("photo", null);
     setPhotoSize(null);
     setError(null);
+    const access = draftAccessRef.current;
+    if (!access) return;
+    try {
+      setSaveStatus("saving");
+      const response = await fetch(`/api/postcards/${access.id}`, {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-postcard-edit-token": access.editToken,
+        },
+        body: JSON.stringify({ photoPath: null, photoName: "", photoType: "" }),
+      });
+      if (!response.ok) throw new Error("无法移除云端照片。");
+      setSaveStatus("saved");
+      setPersistenceError(null);
+    } catch (removeFailure) {
+      console.error(removeFailure);
+      setSaveStatus("error");
+      setPersistenceError("云端照片未能移除，请稍后重试。");
+    }
   }
 
   function handlePreviewError() {
@@ -240,6 +451,50 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     updateDraft("photo", null);
     setPhotoSize(null);
     setError("无法读取这张图片，请确认文件没有损坏后重新选择。");
+  }
+
+  async function publishPostcard() {
+    const access = draftAccessRef.current;
+    if (!access) {
+      setPersistenceError("云端草稿尚未准备好，暂时不能生成链接。");
+      return;
+    }
+
+    try {
+      setIsPublishing(true);
+      setPersistenceError(null);
+      await saveQueueRef.current;
+      const saveResponse = await fetch(`/api/postcards/${access.id}`, {
+        method: "PATCH",
+        headers: {
+          "content-type": "application/json",
+          "x-postcard-edit-token": access.editToken,
+        },
+        body: JSON.stringify({
+          stage: "preview",
+          frontCaption: draft.frontCaption,
+          message: draft.message,
+          senderName: draft.senderName,
+          recipientName: draft.recipientName,
+        }),
+      });
+      if (!saveResponse.ok) throw new Error("发布前保存失败。");
+
+      const response = await fetch(`/api/postcards/${access.id}/publish`, {
+        method: "POST",
+        headers: { "x-postcard-edit-token": access.editToken },
+      });
+      if (!response.ok) throw new Error("生成分享链接失败。");
+      const payload = (await response.json()) as { publicSlug: string };
+      setShareUrl(`${window.location.origin}/p/${payload.publicSlug}`);
+      setContinueNotice(true);
+      setSaveStatus("saved");
+    } catch (publishFailure) {
+      console.error(publishFailure);
+      setPersistenceError("暂时无法生成链接，请稍后重试。");
+    } finally {
+      setIsPublishing(false);
+    }
   }
 
   const isPreview = draft.stage === "preview";
@@ -270,6 +525,10 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           })}
         </ol>
       </nav>
+      <div className="mt-3 text-right text-xs text-ink-soft" role="status" aria-live="polite">
+        {saveStatus === "saving" ? "正在保存草稿…" : saveStatus === "saved" ? "草稿已保存" : saveStatus === "error" ? "云端保存未完成" : "正在准备云端草稿…"}
+      </div>
+      {persistenceError ? <p className="mt-3 rounded-xl border border-post-red/20 bg-post-red/8 px-4 py-3 text-sm leading-6 text-post-red" role="alert">{persistenceError}</p> : null}
 
       {isPreview ? (
         <section className="mx-auto mt-7 w-full max-w-5xl rounded-3xl border border-ink/10 bg-white/45 p-5 shadow-[0_16px_45px_rgba(49,43,37,0.06)] sm:p-8 lg:p-10" aria-labelledby="preview-title">
@@ -295,9 +554,16 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
             <button type="button" onClick={() => goToStage("front")} className="button-secondary w-full">编辑正面</button>
             <button type="button" onClick={() => goToStage("back")} className="button-secondary w-full">编辑反面</button>
-            <button type="button" onClick={() => setContinueNotice(true)} className="button-primary w-full sm:col-span-2 lg:col-span-1 lg:min-w-40">确认，继续</button>
+            <button type="button" onClick={publishPostcard} disabled={isPublishing || Boolean(shareUrl)} className="button-primary w-full disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2 lg:col-span-1 lg:min-w-40">{isPublishing ? "正在生成链接…" : shareUrl ? "已生成链接" : "确认并生成链接"}</button>
           </div>
-          {continueNotice ? <p role="status" className="mt-4 rounded-2xl border border-post-red/15 bg-post-red/8 px-4 py-3 text-center text-sm leading-6 text-ink-muted">明信片已确认。后续寄送流程将在下一阶段开放。</p> : null}
+          {continueNotice && shareUrl ? (
+            <div role="status" className="mt-4 rounded-2xl border border-post-red/15 bg-post-red/8 px-4 py-4 text-center text-sm leading-6 text-ink-muted">
+              <p>明信片已经发布，可以把下面的链接发给对方。</p>
+              <a href={shareUrl} className="mt-2 inline-block break-all font-semibold text-post-red underline decoration-post-red/30 underline-offset-4">{shareUrl}</a>
+              <p className="mt-3 text-xs text-ink-soft">{openedAt ? "对方已经打开过这张明信片。" : "等待对方打开明信片。"}</p>
+              <button type="button" onClick={() => { window.localStorage.removeItem(DRAFT_STORAGE_KEY); window.location.reload(); }} className="button-secondary mt-4 min-h-11">制作一张新的明信片</button>
+            </div>
+          ) : null}
         </section>
       ) : (
       <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:items-start">
@@ -353,6 +619,10 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
                 <span className="flex items-center justify-between gap-3"><span className="text-xs font-bold tracking-[0.14em] text-ink-soft">署名</span><span className="text-xs text-ink-soft">{draft.senderName.length}/20</span></span>
                 <input id="sender-name" value={draft.senderName} onChange={(event) => updateDraft("senderName", event.target.value)} maxLength={20} enterKeyHint="done" className="mt-3 w-full rounded-xl border border-ink/10 bg-white/55 px-4 py-3 text-base text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-post-red/50" placeholder="你的名字" />
               </label>
+              <label className="block rounded-2xl border border-ink/10 bg-paper/55 p-5" htmlFor="recipient-name">
+                <span className="flex items-center justify-between gap-3"><span className="text-xs font-bold tracking-[0.14em] text-ink-soft">收件人称呼</span><span className="text-xs text-ink-soft">{draft.recipientName.length}/40</span></span>
+                <input id="recipient-name" value={draft.recipientName} onChange={(event) => updateDraft("recipientName", event.target.value)} maxLength={40} enterKeyHint="done" className="mt-3 w-full rounded-xl border border-ink/10 bg-white/55 px-4 py-3 text-base text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-post-red/50" placeholder="想把明信片寄给谁" />
+              </label>
             </div>
           )}
 
@@ -375,5 +645,42 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       </div>
       )}
     </>
+  );
+}
+
+export function PostcardViewer({ postcard }: { postcard: Readonly<PersistedPostcard> }) {
+  const [side, setSide] = useState<PostcardSide>("front");
+  const draft: PostcardDraft = {
+    stage: "preview",
+    photo: postcard.photo,
+    frontCaption: postcard.frontCaption,
+    message: postcard.message,
+    senderName: postcard.senderName,
+    recipientName: postcard.recipientName,
+  };
+
+  return (
+    <section className="mx-auto w-full max-w-5xl rounded-3xl border border-ink/10 bg-white/45 p-5 shadow-[0_16px_45px_rgba(49,43,37,0.06)] sm:p-8 lg:p-10" aria-label="收到的电子明信片">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold tracking-[0.16em] text-post-red">一封抵达的问候</p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">{postcard.recipientName ? `给 ${postcard.recipientName} 的明信片` : "你收到一张电子明信片"}</h1>
+          <p className="mt-2 text-sm leading-6 text-ink-muted">点击切换正反面，慢慢读完这份心意。</p>
+        </div>
+        <div className="grid grid-cols-2 rounded-full border border-ink/10 bg-paper/70 p-1" aria-label="切换明信片正反面">
+          {(["front", "back"] as const).map((postcardSide) => {
+            const active = side === postcardSide;
+            return (
+              <button key={postcardSide} type="button" onClick={() => setSide(postcardSide)} aria-pressed={active} className={`min-h-11 rounded-full px-6 text-sm font-semibold transition-colors ${active ? "bg-post-red text-white shadow-sm" : "text-ink-muted hover:text-ink"}`}>
+                {postcardSide === "front" ? "正面" : "反面"}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="create-workspace mt-6 rounded-3xl border border-ink/10 p-3 sm:p-8 lg:p-10">
+        {side === "front" ? <PostcardFrontCanvas draft={draft} onPhotoError={() => undefined} /> : <PostcardBackCanvas draft={draft} />}
+      </div>
+    </section>
   );
 }

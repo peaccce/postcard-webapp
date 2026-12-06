@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 电子明信片 Web App
 
-## Getting Started
+一个基于 Next.js 16 和 Supabase 的电子明信片应用。用户无需登录即可创建云端草稿、上传照片、发布不可猜测的阅读链接，并查看对方是否打开过明信片。
 
-First, run the development server:
+## 本地启动
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. 安装依赖：
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   ```bash
+   pnpm install
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. 复制 `.env.example` 为 `.env.local`，填写 Supabase 项目配置：
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```dotenv
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
+   SUPABASE_SECRET_KEY=your-secret-key
+   ```
 
-## Learn More
+   `SUPABASE_SECRET_KEY` 只允许在服务端使用，不能添加 `NEXT_PUBLIC_` 前缀。
 
-To learn more about Next.js, take a look at the following resources:
+3. 在 Supabase 项目中执行 `supabase/migrations` 下的迁移。
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. 启动开发服务器：
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   pnpm dev
+   ```
 
-## Deploy on Vercel
+## 数据与访问模型
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- 数据库表和图片 bucket 不向匿名浏览器开放。
+- Next.js Route Handlers 使用服务端 Supabase secret key 访问数据。
+- 创建草稿时会生成随机编辑令牌，令牌只保存在创建者浏览器的 `localStorage` 中，数据库仅保存 SHA-256 哈希。
+- 发布后生成独立的随机公开 slug；阅读者只能通过该 slug 获取已发布内容。
+- 图片保存在私有 `postcard-photos` bucket，通过短期签名 URL 展示。
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+无登录版本不提供跨设备编辑恢复。公开阅读链接可以跨设备访问；如果清理浏览器数据，创建者将失去该草稿的编辑凭证。
+
+## 当前主要路由
+
+- `/`：首页
+- `/create`：创建、自动保存和发布明信片
+- `/p/[slug]`：阅读已发布的明信片
+- `/api/postcards/*`：服务端草稿、上传和发布接口

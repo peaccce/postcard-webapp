@@ -1,0 +1,56 @@
+import { apiError, handleApiError, isSameOriginMutation } from "@/lib/api/response";
+import { createPhotoReadUrl, findPostcardForEditing, toPostcardResponse } from "@/lib/postcards/server";
+import { parsePostcardPatch, readEditToken } from "@/lib/postcards/validation";
+import { POSTCARD_PHOTO_BUCKET, createSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+
+type PostcardRouteContext = { params: Promise<{ id: string }> };
+
+export async function GET(request: Request, context: PostcardRouteContext) {
+  if (!isSupabaseConfigured()) return apiError("Supabase 尚未配置。", 503);
+  const editToken = readEditToken(request);
+  if (!editToken) return apiError("缺少编辑凭证。", 401);
+
+  try {
+    const { id } = await context.params;
+    const postcard = await findPostcardForEditing(id, editToken);
+    if (!postcard) return apiError("没有找到可编辑的明信片。", 404);
+    const photoUrl = await createPhotoReadUrl(postcard.photo_path);
+    return Response.json({ postcard: toPostcardResponse(postcard, photoUrl) });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
+
+export async function PATCH(request: Request, context: PostcardRouteContext) {
+  if (!isSameOriginMutation(request)) return apiError("不允许跨站修改草稿。", 403);
+  if (!isSupabaseConfigured()) return apiError("Supabase 尚未配置。", 503);
+  const editToken = readEditToken(request);
+  if (!editToken) return apiError("缺少编辑凭证。", 401);
+
+  try {
+    const { id } = await context.params;
+    const postcard = await findPostcardForEditing(id, editToken);
+    if (!postcard) return apiError("没有找到可编辑的明信片。", 404);
+    if (postcard.status !== "draft") return apiError("已发布的明信片不能继续编辑。", 409);
+
+    const patch = parsePostcardPatch(await request.json());
+    if (!patch) return apiError("没有可保存的有效内容。", 400);
+    if (patch.photo_path && !patch.photo_path.startsWith(`${id}/`)) {
+      return apiError("图片路径无效。", 400);
+    }
+
+    const supabase = createSupabaseAdmin();
+    const { data, error } = await supabase.from("postcards").update(patch).eq("id", id).select("*").single();
+    if (error) throw error;
+    if (postcard.photo_path && postcard.photo_path !== data.photo_path) {
+      const { error: removeError } = await supabase.storage.from(POSTCARD_PHOTO_BUCKET).remove([postcard.photo_path]);
+      if (removeError) console.error(removeError);
+    }
+    const photoUrl = await createPhotoReadUrl(data.photo_path);
+    return Response.json({ postcard: toPostcardResponse(data, photoUrl) });
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
