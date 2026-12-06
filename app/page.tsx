@@ -47,8 +47,9 @@ export default function Home() {
 
         <div className="relative mx-auto w-full max-w-[620px] px-1 py-3 sm:px-0 sm:py-5 lg:py-10" aria-label="电子明信片效果预览">
           <div className="absolute -left-16 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full bg-post-red/8 blur-3xl" />
-          <div className="postcard relative aspect-[1.48/1] w-full rotate-[2.5deg] overflow-hidden">
-            <div className="postcard-frame flex flex-col justify-between border border-ink/10">
+          <div className="home-postcard-float">
+            <div className="postcard home-postcard-tilt relative aspect-[1.48/1] w-full overflow-hidden">
+              <div className="postcard-frame flex flex-col justify-between border border-ink/10">
               <div className="postcard-row flex items-start justify-between">
                 <div>
                   <p className="postcard-kicker font-semibold text-post-red">FROM THE COAST</p>
@@ -65,6 +66,7 @@ export default function Home() {
               <div className="postcard-bottom flex items-end justify-between">
                 <div className="postcard-message max-w-[65%] text-ink-muted"><p>今天的落日很好看，</p><p>看到它的时候，忽然想起你。</p></div>
                 <div className="postmark" aria-hidden="true"><span>想念邮局</span><span className="postmark-meta tracking-[0.18em]">DEC · 03</span></div>
+              </div>
               </div>
             </div>
           </div>

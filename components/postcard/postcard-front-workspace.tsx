@@ -187,6 +187,29 @@ function PostcardBackCanvas({ draft }: { draft: Readonly<PostcardDraft> }) {
   );
 }
 
+function PostcardFlip({
+  draft,
+  side,
+  onPhotoError,
+}: {
+  draft: Readonly<PostcardDraft>;
+  side: PostcardSide;
+  onPhotoError: () => void;
+}) {
+  return (
+    <div className="postcard-flip-scene">
+      <div className={`postcard-flip-card ${side === "back" ? "is-flipped" : ""}`}>
+        <div className="postcard-flip-face postcard-flip-front" aria-hidden={side !== "front"}>
+          <PostcardFrontCanvas draft={draft} onPhotoError={onPhotoError} />
+        </div>
+        <div className="postcard-flip-face postcard-flip-back" aria-hidden={side !== "back"}>
+          <PostcardBackCanvas draft={draft} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonly<PostcardDraft> }) {
   const [draft, setDraft] = useState<PostcardDraft>({ ...initialDraft });
   const [previewSide, setPreviewSide] = useState<PostcardSide>("front");
@@ -535,7 +558,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       {persistenceError ? <p className="mt-3 rounded-xl border border-post-red/20 bg-post-red/8 px-4 py-3 text-sm leading-6 text-post-red" role="alert">{persistenceError}</p> : null}
 
       {isPreview ? (
-        <section className="mx-auto mt-7 w-full max-w-5xl rounded-3xl border border-ink/10 bg-white/45 p-5 shadow-[0_16px_45px_rgba(49,43,37,0.06)] sm:p-8 lg:p-10" aria-labelledby="preview-title">
+        <section key={draft.stage} className="stage-panel-enter mx-auto mt-7 w-full max-w-5xl rounded-3xl border border-ink/10 bg-white/45 p-5 shadow-[0_16px_45px_rgba(49,43,37,0.06)] sm:p-8 lg:p-10" aria-labelledby="preview-title">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-bold tracking-[0.16em] text-post-red">最终检查</p>
@@ -552,7 +575,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           </div>
 
           <div className="create-workspace mt-6 rounded-3xl border border-ink/10 p-3 sm:p-8 lg:p-10">
-            {previewSide === "front" ? <PostcardFrontCanvas draft={draft} onPhotoError={handlePreviewError} /> : <PostcardBackCanvas draft={draft} />}
+            <PostcardFlip draft={draft} side={previewSide} onPhotoError={handlePreviewError} />
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
@@ -562,6 +585,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           </div>
           {continueNotice && shareUrl ? (
             <div role="status" className="mt-4 rounded-2xl border border-post-red/15 bg-post-red/8 px-4 py-4 text-center text-sm leading-6 text-ink-muted">
+              <div className="publish-postmark" aria-hidden="true"><span>想念邮局</span><span className="publish-postmark-meta">已寄出</span></div>
               <p>明信片已经发布，可以把下面的链接发给对方。</p>
               <a href={shareUrl} className="mt-2 inline-block break-all font-semibold text-post-red underline decoration-post-red/30 underline-offset-4">{shareUrl}</a>
               <p className="mt-3 text-xs text-ink-soft">{openedAt ? "对方已经打开过这张明信片。" : "等待对方打开明信片。"}</p>
@@ -570,7 +594,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           ) : null}
         </section>
       ) : (
-      <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:items-start">
+      <div key={draft.stage} className="stage-panel-enter mt-7 grid gap-6 lg:grid-cols-[minmax(0,0.78fr)_minmax(0,1.22fr)] lg:items-start">
         <section className="rounded-3xl border border-ink/10 bg-white/45 p-5 shadow-[0_16px_45px_rgba(49,43,37,0.06)] sm:p-7" aria-labelledby="current-stage-title">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -683,7 +707,7 @@ export function PostcardViewer({ postcard }: { postcard: Readonly<PersistedPostc
         </div>
       </div>
       <div className="create-workspace mt-6 rounded-3xl border border-ink/10 p-3 sm:p-8 lg:p-10">
-        {side === "front" ? <PostcardFrontCanvas draft={draft} onPhotoError={() => undefined} /> : <PostcardBackCanvas draft={draft} />}
+        <PostcardFlip draft={draft} side={side} onPhotoError={() => undefined} />
       </div>
     </section>
   );

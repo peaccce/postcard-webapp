@@ -124,7 +124,100 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
   background-size: 24px 24px;
 }
 
+.home-postcard-float {
+  animation: home-postcard-float 6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.home-postcard-tilt {
+  transform: rotate(2.5deg);
+  transition: transform 420ms cubic-bezier(.2, .7, .2, 1);
+}
+
+.home-postcard-float:hover .home-postcard-tilt {
+  transform: rotate(1deg) translateY(-2px) scale(1.008);
+}
+
+.stage-panel-enter {
+  animation: stage-panel-enter 280ms cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.postcard-flip-scene {
+  width: 100%;
+  max-width: 42rem;
+  aspect-ratio: 1.48 / 1;
+  margin-inline: auto;
+  perspective: 1400px;
+}
+
+.postcard-flip-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 680ms cubic-bezier(.22, .7, .18, 1);
+}
+
+.postcard-flip-card.is-flipped { transform: rotateY(180deg); }
+
+.postcard-flip-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.postcard-flip-back { transform: rotateY(180deg); }
+
+.publish-postmark {
+  display: grid;
+  width: 5rem;
+  height: 5rem;
+  margin: 0 auto .75rem;
+  place-content: center;
+  gap: .1rem;
+  border: 2px solid rgba(184, 73, 63, .7);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 3px rgba(184, 73, 63, .12);
+  color: rgba(184, 73, 63, .9);
+  font-family: "Songti SC", SimSun, Georgia, serif;
+  font-size: .88rem;
+  line-height: 1.2;
+  letter-spacing: .08em;
+  transform: rotate(-10deg);
+  animation: publish-postmark-stamp 560ms cubic-bezier(.2, .8, .2, 1.25) both;
+}
+
+.publish-postmark-meta {
+  font-size: .62rem;
+  letter-spacing: .2em;
+}
+
+@keyframes home-postcard-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes stage-panel-enter {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes publish-postmark-stamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-10deg); }
+  60% { opacity: 1; transform: scale(.92) rotate(-10deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-10deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
