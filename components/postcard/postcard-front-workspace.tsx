@@ -302,14 +302,13 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               recipientName: draft.recipientName,
             }),
           });
-          if (!response.ok) throw new Error("草稿保存失败。");
+          if (!response.ok) throw new Error(await readApiError(response, "草稿保存失败。"));
           setSaveStatus("saved");
           setPersistenceError(null);
         })
         .catch((saveFailure) => {
-          console.error(saveFailure);
           setSaveStatus("error");
-          setPersistenceError("草稿未能保存，请检查网络后继续尝试。");
+          setPersistenceError(saveFailure instanceof Error ? saveFailure.message : "草稿未能保存，请检查网络后继续尝试。");
         });
     }, 700);
 
@@ -396,9 +395,8 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       setSaveStatus("saved");
       setPersistenceError(null);
     } catch (uploadFailure) {
-      console.error(uploadFailure);
       setSaveStatus("error");
-      setPersistenceError("照片未能上传，当前页面仍会保留本地预览。");
+      setPersistenceError(uploadFailure instanceof Error ? uploadFailure.message : "照片未能上传，当前页面仍会保留本地预览。");
     }
   }
 
@@ -448,9 +446,8 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       setSaveStatus("saved");
       setPersistenceError(null);
     } catch (removeFailure) {
-      console.error(removeFailure);
       setSaveStatus("error");
-      setPersistenceError("云端照片未能移除，请稍后重试。");
+      setPersistenceError(removeFailure instanceof Error ? removeFailure.message : "云端照片未能移除，请稍后重试。");
     }
   }
 
@@ -498,8 +495,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       setContinueNotice(true);
       setSaveStatus("saved");
     } catch (publishFailure) {
-      console.error(publishFailure);
-      setPersistenceError("暂时无法生成链接，请稍后重试。");
+      setPersistenceError(publishFailure instanceof Error ? publishFailure.message : "暂时无法生成链接，请稍后重试。");
     } finally {
       setIsPublishing(false);
     }
@@ -594,7 +590,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
                     <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-ink/10 bg-paper-deep">
                       <Image src={draft.photo.objectUrl} alt="已选择照片的缩略图" fill unoptimized sizes="64px" className="object-cover" onError={handlePreviewError} />
                     </div>
-                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{draft.photo.name}</p><p className="mt-1 text-xs text-ink-soft">{photoSize === null ? "本地照片" : formatFileSize(photoSize)} · 仅保存在当前页面</p></div>
+                    <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-ink">{draft.photo.name}</p><p className="mt-1 text-xs text-ink-soft">{photoSize === null ? (draft.photo.storagePath ? "云端照片" : "本地照片") : formatFileSize(photoSize)} · {draft.photo.storagePath ? "已保存到云端" : "仅保存在当前页面"}</p></div>
                   </div>
                   <div className="mt-4 grid grid-cols-2 gap-2">
                     <label htmlFor={PHOTO_INPUT_ID} className="button-secondary min-h-11 cursor-pointer px-3 text-sm"><ReplaceIcon />重新选择</label>
