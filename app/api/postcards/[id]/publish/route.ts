@@ -3,8 +3,6 @@ import { findPostcardForEditing } from "@/lib/postcards/server";
 import { readEditToken } from "@/lib/postcards/validation";
 import { createSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 type PublishRouteContext = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, context: PublishRouteContext) {

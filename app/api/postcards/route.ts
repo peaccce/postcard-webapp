@@ -2,8 +2,6 @@ import { apiError, handleApiError, isSameOriginMutation } from "@/lib/api/respon
 import { createAccessToken, createPublicSlug, hashAccessToken } from "@/lib/postcards/tokens";
 import { createSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) return apiError("不允许跨站创建草稿。", 403);
   if (!isSupabaseConfigured()) return apiError("Supabase 尚未配置。", 503);

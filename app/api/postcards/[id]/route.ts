@@ -3,8 +3,6 @@ import { createPhotoReadUrl, findPostcardForEditing, toPostcardResponse } from "
 import { parsePostcardPatch, readEditToken } from "@/lib/postcards/validation";
 import { POSTCARD_PHOTO_BUCKET, createSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 type PostcardRouteContext = { params: Promise<{ id: string }> };
 
 export async function GET(request: Request, context: PostcardRouteContext) {

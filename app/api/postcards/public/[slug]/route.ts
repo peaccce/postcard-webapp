@@ -2,8 +2,6 @@ import { apiError, handleApiError } from "@/lib/api/response";
 import { createPhotoReadUrl, findPublishedPostcard, toPostcardResponse } from "@/lib/postcards/server";
 import { isSupabaseConfigured } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 type PublicPostcardRouteContext = { params: Promise<{ slug: string }> };
 
 export async function GET(_request: Request, context: PublicPostcardRouteContext) {

@@ -4,8 +4,6 @@ import { findPostcardForEditing } from "@/lib/postcards/server";
 import { readEditToken, validatePhotoMetadata } from "@/lib/postcards/validation";
 import { POSTCARD_PHOTO_BUCKET, createSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 type PhotoUploadRouteContext = { params: Promise<{ id: string }> };
 
 const extensions: Record<string, string> = {
