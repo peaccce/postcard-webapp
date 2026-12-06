@@ -19,6 +19,15 @@ interface DraftAccess {
   editToken: string;
 }
 
+async function readApiError(response: Response, fallback: string) {
+  try {
+    const payload = (await response.json()) as { error?: unknown };
+    return typeof payload.error === "string" && payload.error ? payload.error : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 const stages: Array<{
   id: PostcardStage;
   number: string;
@@ -232,13 +241,13 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
             window.localStorage.removeItem(DRAFT_STORAGE_KEY);
             access = null;
           } else {
-            throw new Error("无法恢复云端草稿。");
+            throw new Error(await readApiError(response, "无法恢复云端草稿。"));
           }
         }
 
         if (!access) {
           const response = await fetch("/api/postcards", { method: "POST" });
-          if (!response.ok) throw new Error("无法创建云端草稿。");
+          if (!response.ok) throw new Error(await readApiError(response, "无法创建云端草稿。"));
           const payload = (await response.json()) as { postcard: { id: string }; editToken: string };
           access = { id: payload.postcard.id, editToken: payload.editToken };
           window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(access));
@@ -251,9 +260,8 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
         }
         return access;
       } catch (persistenceFailure) {
-        console.error(persistenceFailure);
         if (!cancelled) {
-          setPersistenceError("云端草稿暂时不可用，当前内容仍可在本页继续编辑。");
+          setPersistenceError(persistenceFailure instanceof Error ? persistenceFailure.message : "云端草稿暂时不可用，当前内容仍可在本页继续编辑。");
           setSaveStatus("error");
         }
         return null;

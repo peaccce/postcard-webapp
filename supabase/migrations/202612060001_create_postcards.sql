@@ -48,6 +48,7 @@ for each row execute function public.set_postcards_updated_at();
 
 alter table public.postcards enable row level security;
 revoke all on table public.postcards from anon, authenticated;
+grant select, insert, update, delete on table public.postcards to service_role;
 
 create function public.mark_postcard_opened(p_id uuid)
 returns void
