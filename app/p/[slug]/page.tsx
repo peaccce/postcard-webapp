@@ -17,7 +17,11 @@ export default async function ReceivedPostcardPage({ params }: { params: Promise
   const { slug } = await params;
   const postcard = await findPublishedPostcard(slug);
   if (!postcard) notFound();
-  await markPostcardOpened(postcard.id);
+  try {
+    await markPostcardOpened(postcard.id);
+  } catch {
+    // Read tracking is best-effort and must never block the recipient view.
+  }
   const photoUrl = await createPhotoReadUrl(postcard.photo_path);
   const response = toPostcardResponse(postcard, photoUrl);
   const persistedPostcard = {
