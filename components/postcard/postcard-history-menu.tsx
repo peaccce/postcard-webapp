@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   POSTCARD_HISTORY_EVENT,
@@ -45,10 +46,10 @@ export function PostcardHistoryMenu() {
                   <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold">{entry.recipientName ? `给 ${entry.recipientName}` : entry.frontCaption || "未命名明信片"}</p><p className="mt-1 text-xs text-ink-soft">{new Date(entry.updatedAt).toLocaleString("zh-CN")}</p></div><span className="shrink-0 rounded-full bg-post-red/8 px-2 py-1 text-[11px] font-semibold text-post-red">{statusLabel[entry.status]}</span></div>
                   <div className="mt-3 flex gap-2">
                     {entry.status === "draft" ? <button type="button" onClick={() => continueEditing(entry)} className="button-secondary min-h-11 flex-1 px-3 text-xs">继续编辑</button> : null}
-                    {entry.publicSlug ? <a href={`/p/${entry.publicSlug}`} target="_blank" rel="noreferrer" className="button-secondary min-h-11 flex-1 px-3 text-xs">{entry.status === "revoked" ? "查看撤回页" : "查看明信片"}</a> : null}
+                    {entry.publicSlug ? <Link href={`/p/${entry.publicSlug}`} className="button-secondary min-h-11 flex-1 px-3 text-xs">{entry.status === "revoked" ? "查看撤回页" : "查看明信片"}</Link> : null}
                     {entry.status !== "draft" ? <button type="button" onClick={() => continueEditing(entry)} className="button-secondary min-h-11 flex-1 px-3 text-xs">管理</button> : null}
                   </div>
-                  {entry.revokedSlugs?.length && entry.status === "published" ? <div className="mt-2 text-xs text-ink-soft">曾撤回的链接：{entry.revokedSlugs.map((slug) => <a key={slug} href={`/p/${slug}`} target="_blank" rel="noreferrer" className="ml-2 underline underline-offset-2">查看</a>)}</div> : null}
+                  {entry.revokedSlugs?.length && entry.status === "published" ? <div className="mt-2 text-xs text-ink-soft">曾撤回的链接：{entry.revokedSlugs.map((slug) => <Link key={slug} href={`/p/${slug}`} className="ml-2 underline underline-offset-2">查看</Link>)}</div> : null}
                 </li>
               ))}
             </ul>
