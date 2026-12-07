@@ -38,7 +38,7 @@ const stages: Array<{
   label: string;
   description: string;
 }> = [
-  { id: "front", number: "01", label: "正面", description: "选择照片与正面短句" },
+  { id: "front", number: "01", label: "正面", description: "选择一张照片" },
   { id: "back", number: "02", label: "反面", description: "写下正文与署名" },
   { id: "preview", number: "03", label: "预览", description: "检查明信片的正反面" },
 ];
@@ -156,11 +156,7 @@ function PostcardFrontCanvas({
   return (
     <div className="relative mx-auto aspect-[1.48/1] w-full max-w-2xl overflow-hidden rounded-[1.1rem] border border-ink/10 bg-[#fffaf0] shadow-[0_22px_55px_rgba(49,43,37,0.16)]">
       {draft.photo ? (
-        <>
-          <Image src={draft.photo.objectUrl} alt="明信片正面照片预览" fill unoptimized sizes="(max-width: 1024px) 100vw, 672px" className="object-cover" onError={onPhotoError} />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/5" />
-          {draft.frontCaption ? <p className="pointer-events-none absolute inset-x-[7%] bottom-[7%] break-words font-serif text-[clamp(1rem,3.2vw,1.65rem)] italic text-white drop-shadow-sm [overflow-wrap:anywhere]">{draft.frontCaption}</p> : null}
-        </>
+        <Image src={draft.photo.objectUrl} alt="明信片正面照片预览" fill unoptimized sizes="(max-width: 1024px) 100vw, 672px" className="object-cover" onError={onPhotoError} />
       ) : photoInputId ? (
         <label htmlFor={photoInputId} className="absolute inset-[5.5%] flex cursor-pointer flex-col items-center justify-center gap-3 border border-dashed border-ink/15 text-center text-ink-soft transition-colors hover:border-post-red/35 hover:text-post-red">
           <span className="grid size-12 place-items-center rounded-full bg-ink/5"><PhotoIcon /></span><span><span className="block text-sm font-semibold text-ink">点击选择照片</span><span className="mt-1 block text-xs">照片将自动填满明信片正面</span></span>
@@ -256,7 +252,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               setDraft({
                 stage: persisted.stage,
                 photo: persisted.photo?.objectUrl ? persisted.photo : null,
-                frontCaption: persisted.frontCaption,
+                frontCaption: "",
                 message: persisted.message,
                 senderName: persisted.senderName,
                 recipientName: persisted.recipientName,
@@ -284,7 +280,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           const payload = (await response.json()) as { postcard: { id: string; publicSlug: string; status: "draft"; createdAt: string; updatedAt: string }; editToken: string };
           access = { id: payload.postcard.id, editToken: payload.editToken };
           window.localStorage.setItem(ACTIVE_DRAFT_STORAGE_KEY, JSON.stringify(access));
-          upsertPostcardHistory({ ...access, publicSlug: null, revokedSlugs: [], status: "draft", recipientName: "", frontCaption: initialDraft.frontCaption, createdAt: payload.postcard.createdAt, updatedAt: payload.postcard.updatedAt });
+          upsertPostcardHistory({ ...access, publicSlug: null, revokedSlugs: [], status: "draft", recipientName: "", frontCaption: "", createdAt: payload.postcard.createdAt, updatedAt: payload.postcard.updatedAt });
         }
 
         if (!cancelled) {
@@ -306,7 +302,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     return () => {
       cancelled = true;
     };
-  }, [initialDraft.frontCaption]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -330,7 +326,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
             },
             body: JSON.stringify({
               stage: draft.stage,
-              frontCaption: draft.frontCaption,
+              frontCaption: "",
               message: draft.message,
               senderName: draft.senderName,
               recipientName: draft.recipientName,
@@ -347,7 +343,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
     }, 700);
 
     return () => window.clearTimeout(timeout);
-  }, [draft.frontCaption, draft.message, draft.recipientName, draft.senderName, draft.stage, persistenceReady, revokedUrl, shareUrl]);
+  }, [draft.message, draft.recipientName, draft.senderName, draft.stage, persistenceReady, revokedUrl, shareUrl]);
 
   useEffect(() => {
     if (!shareUrl || !draftAccessRef.current || openedAt) return;
@@ -523,7 +519,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           },
           body: JSON.stringify({
             stage: "preview",
-            frontCaption: draft.frontCaption,
+            frontCaption: "",
             message: draft.message,
             senderName: draft.senderName,
             recipientName: draft.recipientName,
@@ -544,7 +540,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       setContinueNotice(true);
       setSaveStatus("saved");
       const now = new Date().toISOString();
-      upsertPostcardHistory({ id: access.id, editToken: access.editToken, publicSlug: payload.publicSlug, revokedSlugs: [], status: "published", recipientName: draft.recipientName, frontCaption: draft.frontCaption, createdAt: now, updatedAt: now });
+      upsertPostcardHistory({ id: access.id, editToken: access.editToken, publicSlug: payload.publicSlug, revokedSlugs: [], status: "published", recipientName: draft.recipientName, frontCaption: "", createdAt: now, updatedAt: now });
     } catch (publishFailure) {
       setPersistenceError(publishFailure instanceof Error ? publishFailure.message : "暂时无法生成链接，请稍后重试。");
     } finally {
@@ -565,7 +561,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       setRevokedUrl(oldUrl);
       setShareUrl(null);
       const now = new Date().toISOString();
-      upsertPostcardHistory({ id: access.id, editToken: access.editToken, publicSlug: payload.publicSlug, revokedSlugs: [payload.publicSlug], status: "revoked", recipientName: draft.recipientName, frontCaption: draft.frontCaption, createdAt: now, updatedAt: now });
+      upsertPostcardHistory({ id: access.id, editToken: access.editToken, publicSlug: payload.publicSlug, revokedSlugs: [payload.publicSlug], status: "revoked", recipientName: draft.recipientName, frontCaption: "", createdAt: now, updatedAt: now });
     } catch (revokeFailure) {
       setPersistenceError(revokeFailure instanceof Error ? revokeFailure.message : "暂时无法撤回，请稍后重试。");
     }
@@ -653,7 +649,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               <p className="text-xs font-bold tracking-[0.16em] text-post-red">当前步骤 · {isFront ? "01" : "02"}</p>
               <h2 id="current-stage-title" className="mt-2 text-2xl font-semibold tracking-[-0.03em]">{isFront ? "设计正面" : "编辑反面"}</h2>
             </div>
-            <span className="rounded-full border border-post-red/20 bg-post-red/8 px-3 py-1 text-xs font-semibold text-post-red">{isFront ? "照片与短句" : "正文与署名"}</span>
+            <span className="rounded-full border border-post-red/20 bg-post-red/8 px-3 py-1 text-xs font-semibold text-post-red">{isFront ? "照片" : "正文与署名"}</span>
           </div>
 
           <input id={PHOTO_INPUT_ID} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="sr-only" onChange={handlePhotoChange} aria-describedby="photo-help photo-error" />
@@ -683,11 +679,6 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               <p id="photo-help" className="px-1 text-xs leading-5 text-ink-soft">支持 JPG、PNG、WebP，单张不超过 15 MB。照片会保存到云端，用于生成可分享的明信片。</p>
               {error ? <p id="photo-error" role="alert" className="rounded-xl border border-post-red/20 bg-post-red/8 px-4 py-3 text-sm leading-6 text-post-red">{error}</p> : <span id="photo-error" />}
 
-              <div className="rounded-2xl border border-ink/10 bg-paper/55 p-5">
-                <div className="flex items-center justify-between gap-3"><label className="text-xs font-bold tracking-[0.14em] text-ink-soft" htmlFor="front-caption">正面短句</label><span className="text-xs text-ink-soft">{draft.frontCaption.length}/30</span></div>
-                <input id="front-caption" value={draft.frontCaption} onChange={(event) => updateDraft("frontCaption", event.target.value)} maxLength={30} enterKeyHint="done" className="mt-3 w-full rounded-xl border border-ink/10 bg-white/55 px-4 py-3 text-base text-ink outline-none transition-colors placeholder:text-ink-soft focus:border-post-red/50" placeholder="写一句想说的话" />
-                <div className="mt-3 flex justify-end"><button type="button" onClick={() => updateDraft("frontCaption", "")} disabled={!draft.frontCaption} className="text-sm font-semibold text-ink-muted underline decoration-ink/20 underline-offset-4 disabled:cursor-not-allowed disabled:opacity-40">清空短句</button></div>
-              </div>
             </div>
           ) : (
             <div className="mt-7 space-y-4">
@@ -707,7 +698,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
           )}
 
           <div className="mt-7 border-t border-ink/10 pt-5">
-            <p className="text-sm leading-7 text-ink-muted">{isFront ? "照片和短句会保留在当前页面中。" : "正文与署名会实时显示在右侧反面。"}</p>
+            <p className="text-sm leading-7 text-ink-muted">{isFront ? "照片会保存到云端，并填满明信片正面。" : "正文与署名会实时显示在右侧反面。"}</p>
             <button type="button" onClick={() => goToStage(isFront ? "back" : "preview")} className="button-primary mt-5 w-full">{isFront ? "下一步：编辑反面" : "下一步：最终预览"}</button>
             {!isFront ? <button type="button" onClick={() => goToStage("front")} className="button-secondary mt-3 w-full">返回编辑正面</button> : null}
           </div>
@@ -733,7 +724,7 @@ export function PostcardViewer({ postcard }: { postcard: Readonly<PersistedPostc
   const draft: PostcardDraft = {
     stage: "preview",
     photo: postcard.photo,
-    frontCaption: postcard.frontCaption,
+    frontCaption: "",
     message: postcard.message,
     senderName: postcard.senderName,
     recipientName: postcard.recipientName,

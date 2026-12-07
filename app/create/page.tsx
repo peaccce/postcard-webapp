@@ -45,7 +45,7 @@ export default function CreatePage() {
 
         <section className="mt-8 grid gap-3 sm:grid-cols-3" aria-label="后续制作阶段">
           {[
-            { number: "01", label: "正面", description: "选择照片与正面短句" },
+            { number: "01", label: "正面", description: "选择一张照片" },
             { number: "02", label: "反面", description: "写下正文与署名" },
             { number: "03", label: "预览", description: "检查明信片的正反面" },
           ].map((stage) => (

@@ -14,7 +14,7 @@ export async function POST(request: Request) {
       .insert({
         public_slug: createPublicSlug(),
         edit_token_hash: hashAccessToken(editToken),
-        front_caption: "把这一刻，寄给你",
+        front_caption: "",
         message: "在这里写下想说的话。",
       })
       .select("id, public_slug, status, created_at, updated_at")
