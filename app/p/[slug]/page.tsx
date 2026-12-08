@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   description: "一封认真写下的电子明信片已经抵达。",
 };
 
+// This route reads request-time postcard data and records opens, so it cannot
+// participate in Cache Components instant-navigation validation.
+export const instant = false;
+
 export default async function ReceivedPostcardPage({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   if (!isSupabaseConfigured()) notFound();
