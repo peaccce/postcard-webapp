@@ -8,11 +8,66 @@ export function readEditToken(request: Request) {
 export function parsePostcardPatch(value: unknown) {
   if (!value || typeof value !== "object") return null;
   const body = value as Record<string, unknown>;
-  const result: Record<string, string | null> = {};
+  const result: Record<string, unknown> = {};
 
   if ("stage" in body) {
     if (body.stage !== "front" && body.stage !== "back" && body.stage !== "preview") return null;
     result.editor_stage = body.stage;
+  }
+
+  if ("layout" in body) {
+    if (body.layout !== "landscape" && body.layout !== "portrait") return null;
+    result.layout_orientation = body.layout;
+  }
+
+  if ("messageMode" in body) {
+    if (body.messageMode !== "text" && body.messageMode !== "handwriting") return null;
+    result.message_mode = body.messageMode;
+  }
+
+  if ("handwriting" in body) {
+    if (!Array.isArray(body.handwriting) || body.handwriting.length > 200) return null;
+    let pointCount = 0;
+    const valid = body.handwriting.every((stroke) => {
+      if (!stroke || typeof stroke !== "object") return false;
+      const points = (stroke as Record<string, unknown>).points;
+      if (!Array.isArray(points) || points.length < 1 || points.length > 1000) return false;
+      pointCount += points.length;
+      return points.every((point) => {
+        if (!point || typeof point !== "object") return false;
+        const { x, y, pressure } = point as Record<string, unknown>;
+        return typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1000
+          && typeof y === "number" && Number.isFinite(y) && y >= 0 && y <= 600
+          && typeof pressure === "number" && Number.isFinite(pressure) && pressure >= 0 && pressure <= 1;
+      });
+    });
+    if (!valid || pointCount > 20_000 || JSON.stringify(body.handwriting).length > 500_000) return null;
+    result.handwriting = body.handwriting;
+  }
+
+  if ("stamp" in body) {
+    if (!body.stamp || typeof body.stamp !== "object") return null;
+    const stamp = body.stamp as Record<string, unknown>;
+    const templates = new Set(["classic", "green", "indigo", "brown", "photo", "date"]);
+    if (!templates.has(String(stamp.template))) return null;
+    if (typeof stamp.topText !== "string" || Array.from(stamp.topText).length > 12) return null;
+    if (typeof stamp.mainText !== "string" || Array.from(stamp.mainText).length > 10) return null;
+    if (typeof stamp.bottomText !== "string" || Array.from(stamp.bottomText).length > 12) return null;
+    if (stamp.imagePath !== undefined && (typeof stamp.imagePath !== "string" || stamp.imagePath.length > 500)) return null;
+    if (!stamp.postmark || typeof stamp.postmark !== "object") return null;
+    const postmark = stamp.postmark as Record<string, unknown>;
+    if (typeof postmark.applied !== "boolean") return null;
+    if (typeof postmark.text !== "string" || Array.from(postmark.text).length > 8) return null;
+    if (typeof postmark.date !== "string" || Array.from(postmark.date).length > 12) return null;
+    if (postmark.color !== "red" && postmark.color !== "blue" && postmark.color !== "brown") return null;
+    result.stamp_design = {
+      template: stamp.template,
+      topText: stamp.topText,
+      mainText: stamp.mainText,
+      bottomText: stamp.bottomText,
+      postmark: { applied: postmark.applied, text: postmark.text, date: postmark.date, color: postmark.color },
+      ...(stamp.imagePath ? { imagePath: stamp.imagePath } : {}),
+    };
   }
 
   const stringFields = [

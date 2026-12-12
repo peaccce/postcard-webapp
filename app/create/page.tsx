@@ -38,24 +38,10 @@ export default function CreatePage() {
             <span className="block sm:inline">把这一刻，慢慢</span>
             <span className="block sm:inline">写成一张明信片</span>
           </h1>
-          <p className="mt-4 text-base leading-8 text-ink-muted">从正面开始，依次完成照片、文字和最终检查，制作属于你的明信片。</p>
+          <p className="mt-4 text-base leading-8 text-ink-muted">选择横版或竖版，组合照片与文字，制作属于你的明信片。</p>
         </div>
 
         <PostcardFrontWorkspace initialDraft={defaultPostcardDraft} />
-
-        <section className="mt-8 grid gap-3 sm:grid-cols-3" aria-label="后续制作阶段">
-          {[
-            { number: "01", label: "正面", description: "选择一张照片" },
-            { number: "02", label: "反面", description: "写下正文与署名" },
-            { number: "03", label: "预览", description: "检查明信片的正反面" },
-          ].map((stage) => (
-            <div key={stage.number} className="rounded-2xl border border-ink/10 bg-white/30 p-5">
-              <p className="font-serif text-lg italic text-post-red/70">{stage.number}</p>
-              <h2 className="mt-3 font-semibold">{stage.label}</h2>
-              <p className="mt-1 text-sm leading-6 text-ink-muted">{stage.description}</p>
-            </div>
-          ))}
-        </section>
       </div>
     </main>
   );

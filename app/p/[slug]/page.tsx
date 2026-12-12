@@ -15,11 +15,30 @@ export const metadata: Metadata = {
 // participate in Cache Components instant-navigation validation.
 export const instant = false;
 
+function ServiceUnavailable({ slug }: { slug: string }) {
+  return (
+    <main className="grid min-h-screen place-items-center bg-paper px-4 text-ink">
+      <section className="w-full max-w-lg rounded-3xl border border-ink/10 bg-white/45 p-8 text-center shadow-[0_16px_45px_rgba(49,43,37,0.06)]">
+        <p className="eyebrow">明信片暂时没有送达</p>
+        <h1 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">连接刚刚中断了</h1>
+        <p className="mt-4 text-sm leading-7 text-ink-muted">明信片内容没有丢失，请稍后重新打开或点击下面的按钮再试一次。</p>
+        <Link href={`/p/${slug}`} className="button-primary mt-6">重新加载明信片</Link>
+      </section>
+    </main>
+  );
+}
+
 export default async function ReceivedPostcardPage({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
   if (!isSupabaseConfigured()) notFound();
   const { slug } = await params;
-  const result = await findPublishedPostcard(slug);
+  let result: Awaited<ReturnType<typeof findPublishedPostcard>>;
+  try {
+    result = await findPublishedPostcard(slug);
+  } catch (error) {
+    console.error("Unable to load received postcard:", error);
+    return <ServiceUnavailable slug={slug} />;
+  }
   if (!result) notFound();
   if (result.link.status === "revoked") {
     return (
@@ -40,8 +59,13 @@ export default async function ReceivedPostcardPage({ params }: { params: Promise
   } catch {
     // Read tracking is best-effort and must never block the recipient view.
   }
-  const photoUrl = await createPhotoReadUrl(postcard.photo_path);
-  const response = toPostcardResponse(postcard, photoUrl, result.link);
+  const [photoResult, stampImageResult] = await Promise.allSettled([
+    createPhotoReadUrl(postcard.photo_path),
+    createPhotoReadUrl(postcard.stamp_design?.imagePath || null),
+  ]);
+  const photoUrl = photoResult.status === "fulfilled" ? photoResult.value : null;
+  const stampImageUrl = stampImageResult.status === "fulfilled" ? stampImageResult.value : null;
+  const response = toPostcardResponse(postcard, photoUrl, result.link, stampImageUrl);
   const persistedPostcard = {
     ...response,
     photo: response.photo?.objectUrl ? { ...response.photo, objectUrl: response.photo.objectUrl } : null,

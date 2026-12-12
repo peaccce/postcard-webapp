@@ -71,7 +71,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 .postcard {
   container-type: inline-size;
   border: 1px solid rgba(49,43,37,.14);
-  border-radius: 3cqw;
+  border-radius: 0;
   box-shadow: 0 2px 0 rgba(255,255,255,.8) inset, 0 24px 55px rgba(49,43,37,.18);
 }
 
@@ -87,6 +87,24 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 .postcard-title { margin-top: 1.38cqw; font-size: 4.14cqw; line-height: 1.35; }
 .postcard-message { font-size: 2.76cqw; line-height: 4.83cqw; }
 
+.typed-message-paper {
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgba(49, 43, 37, .13) calc(100% - 1px));
+  background-position: 0 .6cqw;
+  background-repeat: repeat-y;
+  background-size: 100% 4.73cqw;
+}
+
+.typed-message-paper.portrait-message-area {
+  background-size: 100% 6.88cqw;
+}
+
+.handwriting-input-area {
+  overscroll-behavior: contain;
+  touch-action: none !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .stamp {
   width: 16.55cqw;
   height: 16.55cqw;
@@ -97,6 +115,56 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 .stamp-label { font-size: 1.72cqw; }
 .stamp-number { margin-block: -1.38cqw; font-size: 5.17cqw; line-height: 1; }
 .stamp-meta { font-size: 1.55cqw; }
+
+.stamp-edit-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  transition: transform 180ms ease, filter 180ms ease;
+}
+
+.stamp-edit-button:hover {
+  transform: translateY(-3px) rotate(-1deg);
+  filter: drop-shadow(0 7px 7px rgba(49,43,37,.2));
+}
+
+.stamp-edit-hint {
+  opacity: 0;
+  transform: translateY(2px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.stamp-edit-button:hover .stamp-edit-hint,
+.stamp-edit-button:focus-visible .stamp-edit-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.postcard-postmark {
+  position: absolute;
+  top: .8cqw;
+  right: 10.7cqw;
+  z-index: 5;
+  width: 24cqw;
+  height: 13.5cqw;
+  overflow: visible;
+  transform: rotate(-9deg);
+  opacity: .72;
+  animation: postcard-postmark-stamp 520ms cubic-bezier(.18,.82,.2,1.25) both;
+}
+
+.postcard-postmark-name {
+  font-family: "Songti SC", SimSun, Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.postcard-postmark-date {
+  font-family: "Songti SC", SimSun, Georgia, serif;
+  font-size: 16px;
+  letter-spacing: .5px;
+}
 
 .postmark {
   display: grid;
@@ -143,7 +211,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 }
 
 .postcard-flip-scene {
-  width: 100%;
+  width: 92%;
   max-width: 42rem;
   aspect-ratio: 1.48 / 1;
   margin-inline: auto;
@@ -171,6 +239,110 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 }
 
 .postcard-flip-back { transform: rotateY(180deg); }
+
+.auto-preview-focus {
+  animation: auto-preview-lift 800ms cubic-bezier(.22, .7, .18, 1) both;
+}
+
+.mailbox-delivery-scene {
+  position: relative;
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  overflow: clip;
+  perspective: 1400px;
+}
+
+.mailbox-delivery-box {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  width: 94%;
+  height: clamp(5.5rem, 15cqw, 8rem);
+  margin: 0 auto clamp(5.5rem, 14cqw, 8rem);
+  place-content: end center;
+  padding-bottom: clamp(.75rem, 2cqw, 1.1rem);
+  border: 1px solid rgba(82, 41, 27, .55);
+  background: linear-gradient(180deg, #8a3824 0 42%, #6f2c1e 42% 100%);
+  box-shadow: 0 14px 28px rgba(49, 43, 37, .28), inset 0 2px 0 rgba(255,255,255,.1), inset 0 -8px 18px rgba(45,18,12,.18);
+  color: rgba(255,250,240,.9);
+  font-family: "Songti SC", SimSun, Georgia, serif;
+  font-size: clamp(.7rem, 1.6cqw, .9rem);
+  letter-spacing: .2em;
+}
+
+.mailbox-delivery-slot {
+  position: absolute;
+  top: 21%;
+  left: 10%;
+  width: 80%;
+  height: 30%;
+  border: 3px solid rgba(45,18,12,.6);
+  border-radius: 999px;
+  background: #211712;
+  box-shadow: inset 0 7px 12px rgba(0,0,0,.65), 0 2px 0 rgba(255,255,255,.08);
+}
+
+.mailbox-delivery-card {
+  position: relative;
+  z-index: 20;
+  width: 88%;
+  min-width: 0;
+  margin-inline: auto;
+  transform-origin: center top;
+  transform: translateY(calc(-1 * clamp(8rem, 21cqw, 12rem)));
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  will-change: transform, clip-path;
+}
+
+.mailbox-delivery-card.is-portrait {
+  width: 68%;
+}
+
+.mailbox-delivery-card.is-dropping {
+  visibility: visible;
+  transform: translateY(0);
+  clip-path: inset(0);
+  transition:
+    transform 4.2s cubic-bezier(.2,.72,.2,1),
+    clip-path 4.2s cubic-bezier(.2,.72,.2,1);
+}
+
+.mailbox-delivery-card.is-delivered {
+  visibility: visible;
+  transform: translateY(0);
+  clip-path: inset(0);
+}
+
+.auto-preview-spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: center;
+}
+
+.auto-preview-side {
+  min-width: 0;
+  margin: 0;
+}
+
+.auto-preview-side figcaption {
+  margin-top: .75rem;
+  color: rgba(49, 43, 37, .56);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-align: center;
+}
+
+.auto-preview-side-front {
+  animation: auto-preview-spread-front 600ms cubic-bezier(.22, .72, .18, 1) both;
+}
+
+.auto-preview-side-back {
+  animation: auto-preview-spread-back 600ms cubic-bezier(.22, .72, .18, 1) both;
+}
 
 .publish-postmark {
   display: grid;
@@ -206,6 +378,28 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes auto-preview-lift {
+  0% { transform: translateY(0); }
+  55% { transform: translateY(-8px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes auto-preview-spread-front {
+  from { opacity: 0; transform: translateX(28%) scale(.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes auto-preview-spread-back {
+  from { opacity: 0; transform: translateX(-28%) scale(.9); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes postcard-postmark-stamp {
+  0% { opacity: 0; transform: scale(1.7) rotate(-9deg); filter: blur(2px); }
+  65% { opacity: .82; transform: scale(.94) rotate(-9deg); filter: blur(0); }
+  100% { opacity: .72; transform: scale(1) rotate(-9deg); filter: blur(0); }
+}
+
 @keyframes publish-postmark-stamp {
   0% { opacity: 0; transform: scale(1.7) rotate(-10deg); }
   60% { opacity: 1; transform: scale(.92) rotate(-10deg); }
@@ -220,4 +414,24 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
   }
+
+  .mailbox-delivery-card.is-dropping {
+    transition-duration: 1.2s !important;
+  }
+}
+
+@media (max-width: 519px) {
+  .auto-preview-spread { grid-template-columns: 1fr; }
+  .auto-preview-side-front { animation-name: auto-preview-spread-front-mobile; }
+  .auto-preview-side-back { animation-name: auto-preview-spread-back-mobile; }
+}
+
+@keyframes auto-preview-spread-front-mobile {
+  from { opacity: 0; transform: translateY(12px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes auto-preview-spread-back-mobile {
+  from { opacity: 0; transform: translateY(-12px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }

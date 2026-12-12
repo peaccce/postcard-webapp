@@ -2,6 +2,7 @@ import "server-only";
 
 import { POSTCARD_PHOTO_BUCKET, createSupabaseAdmin } from "@/lib/supabase/server";
 import { accessTokenMatches } from "@/lib/postcards/tokens";
+import type { HandwritingStroke, MessageMode, StampDesign } from "@/types/postcard";
 
 export interface PostcardRecord {
   id: string;
@@ -9,11 +10,15 @@ export interface PostcardRecord {
   edit_token_hash: string;
   status: "draft" | "published";
   editor_stage: "front" | "back" | "preview";
+  layout_orientation: "landscape" | "portrait";
   photo_path: string | null;
   photo_name: string | null;
   photo_type: string | null;
   front_caption: string;
   message: string;
+  message_mode: MessageMode;
+  handwriting: HandwritingStroke[];
+  stamp_design: StampDesign;
   sender_name: string;
   recipient_name: string;
   published_at: string | null;
@@ -85,13 +90,18 @@ export async function markPostcardOpened(id: string) {
   if (error) throw error;
 }
 
-export function toPostcardResponse(postcard: PostcardRecord, photoUrl: string | null, link?: PostcardPublicLinkRecord | null) {
+export function toPostcardResponse(postcard: PostcardRecord, photoUrl: string | null, link?: PostcardPublicLinkRecord | null, stampImageUrl?: string | null) {
+  const stamp = postcard.stamp_design && typeof postcard.stamp_design === "object"
+    ? { ...postcard.stamp_design, imageUrl: stampImageUrl || undefined }
+    : { template: "classic" as const, topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "想念邮局", date: "", color: "red" as const } };
+  stamp.postmark ||= { applied: false, text: "想念邮局", date: "", color: "red" };
   return {
     id: postcard.id,
     publicSlug: link?.public_slug || postcard.public_slug,
     status: postcard.status,
     linkStatus: link?.status || null,
     stage: postcard.editor_stage,
+    layout: postcard.layout_orientation || "landscape",
     photo: postcard.photo_path
       ? {
           name: postcard.photo_name || "postcard-photo",
@@ -102,6 +112,9 @@ export function toPostcardResponse(postcard: PostcardRecord, photoUrl: string | 
       : null,
     frontCaption: postcard.front_caption,
     message: postcard.message,
+    messageMode: postcard.message_mode || "text",
+    handwriting: Array.isArray(postcard.handwriting) ? postcard.handwriting : [],
+    stamp,
     senderName: postcard.sender_name,
     recipientName: postcard.recipient_name,
     publishedAt: postcard.published_at,

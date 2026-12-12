@@ -15,7 +15,8 @@ export async function GET(_request: Request, context: PublicPostcardRouteContext
     const postcard = result.postcard;
     if (!postcard) return apiError("这张明信片不存在或尚未发布。", 404);
     const photoUrl = await createPhotoReadUrl(postcard.photo_path);
-    return Response.json({ postcard: toPostcardResponse(postcard, photoUrl, result.link) });
+    const stampImageUrl = await createPhotoReadUrl(postcard.stamp_design?.imagePath || null);
+    return Response.json({ postcard: toPostcardResponse(postcard, photoUrl, result.link, stampImageUrl) });
   } catch (error) {
     return handleApiError(error);
   }
