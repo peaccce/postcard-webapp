@@ -19,7 +19,7 @@ const ACCEPTED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACCEPTED_PHOTO_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 const PHOTO_INPUT_ID = "postcard-photo";
 const STAMP_INPUT_ID = "postcard-stamp-photo";
-const DEFAULT_STAMP: StampDesign = { template: "classic", topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "想念邮局", date: "", color: "red" } };
+const DEFAULT_STAMP: StampDesign = { template: "classic", topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "沿途邮局", date: "", color: "red" } };
 
 interface DraftAccess {
   id: string;
@@ -262,6 +262,13 @@ function Postmark({ design }: { design: StampDesign["postmark"] }) {
   const colors = { red: "#b8493f", blue: "#4f6686", brown: "#8a6047" };
   return (
     <svg className="postcard-postmark" viewBox="0 0 250 140" role="img" aria-label={`邮戳：${design.text} ${design.date}`} style={{ color: colors[design.color] }}>
+      <defs>
+        <filter id="postmark-ink" x="-12%" y="-16%" width="124%" height="132%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="8" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="0.8" />
+        </filter>
+      </defs>
+      <g filter="url(#postmark-ink)">
       <g fill="none" stroke="currentColor">
         <ellipse cx="72" cy="70" rx="62" ry="58" strokeWidth="5" />
         <ellipse cx="72" cy="70" rx="54" ry="50" strokeWidth="2" />
@@ -271,6 +278,7 @@ function Postmark({ design }: { design: StampDesign["postmark"] }) {
       <path d="M31 72h82" stroke="currentColor" strokeWidth="1.5" opacity=".7" />
       <text x="72" y="94" textAnchor="middle" fill="currentColor" className="postcard-postmark-date">{design.date}</text>
       <circle cx="72" cy="29" r="2.5" fill="currentColor" /><circle cx="72" cy="111" r="2.5" fill="currentColor" />
+      </g>
     </svg>
   );
 }
@@ -327,9 +335,9 @@ function CombinedPostcardCanvas({
   ) : photoVisual;
 
   return (
-    <div className={`postcard combined-postcard relative mx-auto flex w-full overflow-hidden border border-ink/10 shadow-[0_22px_55px_rgba(49,43,37,0.16)] ${portrait ? `aspect-[0.72/1] flex-col ${expandToContainer ? "max-w-none" : "max-w-md"}` : `aspect-[1.48/1] flex-row ${expandToContainer ? "max-w-none" : "max-w-2xl"}`}`} style={{ borderRadius: 0 }}>
-      <div className={`relative shrink-0 overflow-hidden bg-[#f3f0e8] ${portrait ? "h-[46%] w-full" : "h-full w-1/2"}`}>{photoContent}</div>
-      <div className={`relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#fffaf0] ${portrait ? "p-[5cqw]" : "p-[3.8cqw]"}`}>
+    <div className={`postcard postcard-object combined-postcard relative mx-auto flex w-full overflow-hidden ${portrait ? `aspect-[0.72/1] flex-col ${expandToContainer ? "max-w-none" : "max-w-md"}` : `aspect-[1.48/1] flex-row ${expandToContainer ? "max-w-none" : "max-w-2xl"}`}`} style={{ borderRadius: 0 }}>
+      <div className={`postcard-photo-surface relative shrink-0 overflow-hidden bg-[#f3f0e8] ${portrait ? "h-[46%] w-full" : "h-full w-1/2"}`}>{photoContent}</div>
+      <div className={`postcard-writing-surface relative flex min-h-0 min-w-0 flex-1 flex-col ${portrait ? "p-[5cqw]" : "p-[3.8cqw]"}`}>
         <div className="relative z-10 flex min-h-[16.5cqw] items-start justify-between gap-[2cqw]">
           <div className="min-w-0 pt-[.5cqw] font-serif text-ink-muted">
             {onSenderNameChange ? (
@@ -871,7 +879,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
             </div>
           </div>
 
-          <div className="create-workspace mt-6 rounded-3xl border border-ink/10 p-3 sm:p-8 lg:p-10">
+          <div className="create-workspace postcard-light-stage mt-6 rounded-3xl border border-ink/10 p-3 sm:p-8 lg:p-10">
             <CombinedPostcardCanvas draft={draft} onPhotoError={handlePreviewError} />
           </div>
 
@@ -983,7 +991,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               <button type="button" onClick={() => updateDraft("stamp", DEFAULT_STAMP)} className="mt-4 text-sm font-semibold text-post-red underline decoration-post-red/25 underline-offset-4">恢复默认邮票</button>
             </section>
           ) : null}
-          <div className="create-workspace rounded-3xl border border-ink/10 p-5 sm:p-8 lg:p-10">
+          <div className="create-workspace postcard-light-stage rounded-3xl border border-ink/10 p-5 sm:p-8 lg:p-10">
             <CombinedPostcardCanvas draft={draft} photoInputId={PHOTO_INPUT_ID} onPhotoError={handlePreviewError} onMessageChange={(message) => updateDraft("message", message)} onHandwritingChange={(strokes) => updateDraft("handwriting", strokes)} handwritingTool={handwritingTool} onEditStamp={() => setIsStampEditorOpen(true)} onSenderNameChange={(senderName) => updateDraft("senderName", senderName)} onRecipientNameChange={(recipientName) => updateDraft("recipientName", recipientName)} />
           </div>
           <div className="mt-5 flex justify-end"><button type="button" onClick={() => goToStage("preview")} className="button-primary min-w-48">预览明信片</button></div>
@@ -1057,7 +1065,7 @@ export function PostcardViewer({ postcard }: { postcard: Readonly<PersistedPostc
           <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">{postcard.recipientName ? `给 ${postcard.recipientName} 的明信片` : "你收到一张电子明信片"}</h1>
         </div>
       </div>
-      <div className="create-workspace mt-6 rounded-3xl border border-ink/10 p-3 sm:p-8 lg:p-10">
+      <div className="create-workspace postcard-light-stage mt-6 rounded-3xl border border-ink/10 p-3 sm:p-8 lg:p-10">
         <DeliveryPostcardPreview draft={draft} onPhotoError={() => undefined} />
       </div>
       <div className="mt-6 text-center">

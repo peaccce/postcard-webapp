@@ -88,7 +88,7 @@ export async function GET(request: Request, context: KeepsakeRouteContext) {
     const frontContent = photo
       ? `<image href="${photo}" x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.width}" height="${photoBox.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#photoClip)"/>`
       : `<rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.width}" height="${photoBox.height}" fill="#f3f0e8"/><text x="${photoBox.x + photoBox.width / 2}" y="${photoBox.y + photoBox.height / 2}" text-anchor="middle" fill="#968c81" font-size="38">尚未选择照片</text>`;
-    const stamp = postcard.stamp_design || { template: "classic", topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "想念邮局", date: "", color: "red" } };
+    const stamp = postcard.stamp_design || { template: "classic", topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "沿途邮局", date: "", color: "red" } };
     const rules = postcard.message_mode === "text"
       ? Array.from({ length: messageLines.length }, (_, index) => `<line x1="${landscape ? 830 : 96}" y1="${landscape ? 435 + index * 58 : 1523 + (index + 1) * portraitLineHeight}" x2="${landscape ? 1540 : 1504}" y2="${landscape ? 435 + index * 58 : 1523 + (index + 1) * portraitLineHeight}" stroke="#6f665c" stroke-width="1.5" opacity=".13"/>`).join("")
       : "";

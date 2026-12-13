@@ -93,8 +93,8 @@ export async function markPostcardOpened(id: string) {
 export function toPostcardResponse(postcard: PostcardRecord, photoUrl: string | null, link?: PostcardPublicLinkRecord | null, stampImageUrl?: string | null) {
   const stamp = postcard.stamp_design && typeof postcard.stamp_design === "object"
     ? { ...postcard.stamp_design, imageUrl: stampImageUrl || undefined }
-    : { template: "classic" as const, topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "想念邮局", date: "", color: "red" as const } };
-  stamp.postmark ||= { applied: false, text: "想念邮局", date: "", color: "red" };
+    : { template: "classic" as const, topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "沿途邮局", date: "", color: "red" as const } };
+  stamp.postmark ||= { applied: false, text: "沿途邮局", date: "", color: "red" };
   return {
     id: postcard.id,
     publicSlug: link?.public_slug || postcard.public_slug,

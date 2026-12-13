@@ -72,7 +72,7 @@ export default async function ReceivedPostcardPage({ params }: { params: Promise
   };
 
   return (
-    <main className="min-h-screen bg-paper px-4 pb-16 text-ink sm:px-8 lg:px-10">
+    <main className="paper-studio min-h-screen px-4 pb-16 text-ink sm:px-8 lg:px-10">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between py-4 sm:py-5">
         <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold tracking-[0.12em] text-ink">电子明信片</Link>
         <span className="text-xs text-ink-soft">已送达</span>

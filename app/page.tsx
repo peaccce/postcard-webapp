@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const steps = [
@@ -24,54 +25,50 @@ function ArrowDownIcon() {
 
 export default function Home() {
   return (
-    <main className="min-h-screen overflow-hidden">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-4 sm:px-8 sm:py-5 lg:px-10">
-        <a href="#top" className="group flex min-h-11 items-center gap-2.5" aria-label="电子明信片首页">
-          <span className="grid size-9 place-items-center rounded-full border border-ink/15 bg-paper shadow-[0_2px_0_rgba(49,43,37,0.08)] transition-transform group-hover:-rotate-3"><SparkIcon /></span>
-          <span className="text-[15px] font-semibold tracking-[0.12em] text-ink">电子明信片</span>
-        </a>
-        <a href="#how-it-works" className="inline-flex min-h-11 items-center text-sm font-medium text-ink-muted transition-colors hover:text-ink">如何使用</a>
-      </header>
-
+    <main className="home-paper min-h-screen overflow-hidden">
       <section id="top" className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 pb-16 pt-8 sm:gap-12 sm:px-8 sm:pb-20 sm:pt-16 lg:grid-cols-[0.88fr_1.12fr] lg:gap-16 lg:px-10 lg:pb-28 lg:pt-20">
         <div className="relative z-10 max-w-xl">
-          <p className="mb-5 flex items-center gap-2 text-sm font-medium tracking-[0.14em] text-post-red"><span className="h-px w-7 bg-current" />把此刻，寄给想念的人</p>
+          <p className="mb-5 flex items-center gap-2 text-sm font-medium tracking-[0.14em] text-post-red"><span className="h-px w-7 bg-current" />把路上的片刻，认真收好</p>
           <h1 className="text-balance text-[clamp(2.25rem,11.5vw,2.75rem)] font-semibold leading-[1.12] tracking-[-0.045em] text-ink sm:text-6xl lg:text-[4.25rem]">一张有温度的<br />电子明信片</h1>
           <p className="mt-6 max-w-lg text-pretty text-base leading-8 text-ink-muted sm:text-lg sm:leading-9">选一张照片，写几句真心话。让一次轻轻的问候，替你抵达远方。</p>
           <div className="mt-8 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center">
             <Link href="/create" className="button-primary w-full sm:w-auto">开始制作<SparkIcon /></Link>
             <a href="#how-it-works" className="button-secondary w-full sm:w-auto">看看怎么做<ArrowDownIcon /></a>
           </div>
-          <p className="mt-4 text-sm text-ink-soft">无需注册 · 现在可以体验页面预览</p>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[620px] px-1 py-3 sm:px-0 sm:py-5 lg:py-10" aria-label="电子明信片效果预览">
+        <div className="relative mx-auto w-full max-w-[620px] px-1 py-3 sm:px-0 sm:py-5 lg:py-10" aria-label="电子明信片正反面叠放预览">
           <div className="absolute -left-16 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full bg-post-red/8 blur-3xl" />
-          <div className="home-postcard-float">
-            <div className="postcard home-postcard-tilt relative aspect-[1.48/1] w-full overflow-hidden">
-              <div className="postcard-frame flex flex-col justify-between border border-ink/10">
-              <div className="postcard-row flex items-start justify-between">
-                <div>
-                  <p className="postcard-kicker font-semibold text-post-red">FROM THE COAST</p>
-                  <p className="postcard-title font-serif italic text-ink">海风替我说声想你</p>
-                </div>
-                <div className="stamp grid shrink-0 place-items-center">
-                  <div className="grid h-[84%] w-[84%] place-items-center border border-white/70 text-center text-paper">
-                    <span className="stamp-label tracking-[0.12em]">POSTCARD</span>
-                    <span className="stamp-number font-serif italic">24</span>
-                    <span className="stamp-meta tracking-[0.16em]">MOMENTS</span>
-                  </div>
-                </div>
-              </div>
-              <div className="postcard-bottom flex items-end justify-between">
-                <div className="postcard-message max-w-[65%] text-ink-muted"><p>今天的落日很好看，</p><p>看到它的时候，忽然想起你。</p></div>
-                <div className="postmark" aria-hidden="true"><span>想念邮局</span><span className="postmark-meta tracking-[0.18em]">DEC · 03</span></div>
-              </div>
+          <div className="home-postcard-stack home-art-stack">
+            <div className="home-letter-layer absolute right-[1%] top-0 aspect-[1.42/1] w-[82%] overflow-hidden" aria-hidden="true">
+              <div className="absolute inset-[7%] border border-ink/10">
+                <p className="absolute -left-[2%] top-[4%] font-serif text-[13cqw] leading-none text-ink/[.045]">途中</p>
+                <p className="absolute right-[7%] top-[11%] text-[1.15cqw] tracking-[.32em] text-post-red/70">POSTCARD / 024</p>
+                <div className="absolute right-[7%] top-[24%] h-px w-[34%] bg-post-red/35" />
+                <p className="absolute right-[7%] top-[29%] font-serif text-[2cqw] italic leading-[1.8] text-ink-muted/70">落日很慢，<br />浪声也很轻。</p>
+                <div className="postmark absolute bottom-[9%] right-[8%] opacity-45"><span>沿途邮局</span><span className="postmark-meta tracking-[0.18em]">DEC · 03</span></div>
               </div>
             </div>
+
+            <figure className="home-photo-postcard home-art-photo relative z-10 aspect-[1.3/1] w-[76%] overflow-hidden bg-[#fffdf8] p-[1.4%]">
+              <div className="relative h-full overflow-hidden bg-[#83827c]">
+                <Image src="/images/coastal-sunset-postcard.png" alt="海边落日" fill priority sizes="(max-width: 1024px) 90vw, 560px" className="home-postcard-photo object-cover" />
+                <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(42,50,51,.04),rgba(42,46,45,.23))]" />
+                <figcaption className="absolute inset-y-0 left-0 flex w-[25%] flex-col justify-between bg-[#efe9de]/88 px-[7%] py-[8%] backdrop-blur-[1px]">
+                  <span className="text-[1.05cqw] tracking-[.28em] text-post-red">FROM<br />THE COAST</span>
+                  <span className="font-serif text-[2.35cqw] leading-[1.55] text-ink [writing-mode:vertical-rl]">海风经过这里</span>
+                  <span className="text-[.9cqw] tracking-[.18em] text-ink-soft">03 / 12</span>
+                </figcaption>
+              </div>
+            </figure>
+            <svg className="home-art-line pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible" viewBox="0 0 620 480" aria-hidden="true">
+              <path d="M72 385C188 332 274 350 366 287C440 236 465 149 558 118" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+              <circle cx="72" cy="385" r="4" fill="currentColor" />
+              <circle cx="558" cy="118" r="4" fill="#f4f1e9" stroke="currentColor" strokeWidth="1.4" />
+            </svg>
+            <span className="absolute bottom-[12%] right-[2%] z-30 text-[.62rem] tracking-[.28em] text-post-red/75 [writing-mode:vertical-rl]">A MOMENT ALONG THE WAY</span>
           </div>
-          <div className="absolute -bottom-1 left-5 -z-10 h-20 w-[88%] rotate-[-2deg] rounded-full bg-ink/15 blur-2xl" />
-          <p className="mt-7 text-center text-xs tracking-[0.16em] text-ink-soft">一封正在路上的问候</p>
+          <div className="absolute bottom-[4%] left-[8%] -z-10 h-20 w-[84%] rounded-full bg-ink/15 blur-2xl" />
         </div>
       </section>
 
@@ -90,18 +87,8 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="create" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-28">
-        <div className="create-panel relative overflow-hidden rounded-[1.5rem] border border-ink/10 px-6 py-12 text-center shadow-[0_24px_70px_rgba(49,43,37,0.09)] sm:px-10 sm:py-16">
-          <div className="mx-auto grid size-12 place-items-center rounded-full border border-post-red/20 bg-post-red/8 text-post-red"><SparkIcon /></div>
-          <p className="eyebrow mt-6">第一阶段预览</p>
-          <h2 className="mx-auto mt-3 max-w-xl text-balance text-3xl font-semibold tracking-[-0.035em] text-ink sm:text-4xl">你的第一张明信片，准备从哪里开始？</h2>
-          <p className="mx-auto mt-4 max-w-lg text-base leading-8 text-ink-muted">制作功能正在下一阶段完善。现在先感受这张纸的温度，我们很快一起把它写完。</p>
-          <Link href="/create" className="button-primary mx-auto mt-8">开始制作明信片<SparkIcon /></Link>
-        </div>
-      </section>
-
       <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 border-t border-ink/10 px-4 py-8 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-        <p>电子明信片 · 把想念认真寄出</p><p>Made for small, meaningful moments.</p>
+        <p>电子明信片 · 把路上的片刻认真收好</p><p>Made for small, meaningful moments.</p>
       </footer>
     </main>
   );

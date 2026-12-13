@@ -13,7 +13,7 @@ export const defaultPostcardDraft: Readonly<PostcardDraft> = {
     topText: "POSTCARD",
     mainText: "24",
     bottomText: "MOMENTS",
-    postmark: { applied: false, text: "想念邮局", date: "", color: "red" },
+    postmark: { applied: false, text: "沿途邮局", date: "", color: "red" },
   },
   senderName: "",
   recipientName: "",

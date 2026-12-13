@@ -33,8 +33,9 @@ body {
   min-width: 20rem;
   overflow-x: clip;
   background-color: var(--paper);
-  background-image: radial-gradient(circle at 15% 20%, rgba(255,255,255,.72), transparent 24rem), radial-gradient(rgba(49,43,37,.045) .55px, transparent .55px);
-  background-size: auto, 5px 5px;
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(255,255,255,.72), transparent 24rem),
+    radial-gradient(ellipse at 82% 72%, rgba(132, 116, 91, .055), transparent 38rem);
   color: var(--ink);
   font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
 }
@@ -42,6 +43,28 @@ body {
 ::selection { background: rgba(184,73,63,.2); }
 a, button { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outline-offset: 3px; }
+
+.home-paper {
+  background-color: #f4f1e9;
+  background-image:
+    radial-gradient(ellipse at 14% 10%, rgba(255, 255, 255, .7) 0, transparent 34%),
+    radial-gradient(ellipse at 82% 74%, rgba(125, 108, 82, .065) 0, transparent 43%),
+    linear-gradient(rgba(244, 241, 233, .42), rgba(244, 241, 233, .42)),
+    url("/textures/pressed-writing-paper.png");
+  background-size: auto, auto, auto, 768px 512px;
+  background-blend-mode: normal, normal, normal, multiply;
+}
+
+.paper-studio {
+  background-color: #f1ede5;
+  background-image:
+    radial-gradient(ellipse at 16% 8%, rgba(255, 255, 255, .68), transparent 36rem),
+    radial-gradient(ellipse at 86% 62%, rgba(125, 109, 84, .07), transparent 44rem),
+    linear-gradient(rgba(241, 237, 229, .5), rgba(241, 237, 229, .5)),
+    url("/textures/pressed-writing-paper.png");
+  background-size: auto, auto, auto, 820px 547px;
+  background-blend-mode: normal, normal, normal, multiply;
+}
 
 .button-primary, .button-secondary {
   display: inline-flex;
@@ -63,16 +86,80 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 .eyebrow { font-size: .75rem; font-weight: 700; letter-spacing: .18em; color: var(--post-red); }
 
 .postcard, .create-panel {
-  background-color: #fffaf0;
-  background-image: linear-gradient(105deg, rgba(255,255,255,.35), transparent 38%), radial-gradient(rgba(49,43,37,.07) .5px, transparent .65px);
-  background-size: auto, 4px 4px;
+  background-color: #fffdf8;
+  background-image:
+    linear-gradient(108deg, rgba(255,255,255,.68), transparent 34%),
+    radial-gradient(ellipse at 76% 84%, rgba(112, 92, 66, .025), transparent 48%);
 }
 
 .postcard {
   container-type: inline-size;
-  border: 1px solid rgba(49,43,37,.14);
+  border: 1px solid rgba(73, 61, 46, .2);
   border-radius: 0;
-  box-shadow: 0 2px 0 rgba(255,255,255,.8) inset, 0 24px 55px rgba(49,43,37,.18);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .9) inset,
+    1px 0 0 rgba(255, 255, 255, .5) inset,
+    0 -1px 0 rgba(97, 80, 58, .12) inset,
+    0 2px 3px rgba(49, 43, 37, .12),
+    12px 26px 54px rgba(49, 43, 37, .2);
+}
+
+.postcard-object {
+  isolation: isolate;
+  transform: translateZ(0);
+  transition: transform 520ms cubic-bezier(.2, .72, .2, 1), box-shadow 520ms ease;
+}
+
+.postcard-object::before,
+.postcard-object::after {
+  position: absolute;
+  z-index: 30;
+  pointer-events: none;
+  content: "";
+}
+
+.postcard-object::before {
+  inset: 0;
+  border: 1px solid rgba(255, 255, 255, .52);
+  box-shadow: inset -1px -1px 0 rgba(79, 64, 45, .1);
+  mix-blend-mode: soft-light;
+}
+
+.postcard-object::after {
+  inset: 0;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .22), transparent 28%, transparent 68%, rgba(100, 82, 60, .045));
+}
+
+.postcard-light-stage:hover .postcard-object {
+  transform: translateY(-3px) rotateX(.35deg) rotateY(-.45deg);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, .9) inset,
+    1px 0 0 rgba(255, 255, 255, .5) inset,
+    0 -1px 0 rgba(97, 80, 58, .12) inset,
+    0 3px 4px rgba(49, 43, 37, .11),
+    17px 32px 64px rgba(49, 43, 37, .22);
+}
+
+.postcard-photo-surface {
+  box-shadow: inset -1px 0 0 rgba(49, 43, 37, .16);
+}
+
+.postcard-photo-surface::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(128deg, rgba(255, 248, 231, .12), transparent 40%),
+    linear-gradient(180deg, rgba(255,255,255,.035), rgba(49,43,37,.025));
+  content: "";
+  mix-blend-mode: soft-light;
+}
+
+.postcard-writing-surface {
+  background-color: #fffdf8;
+  background-image:
+    radial-gradient(ellipse at 12% 8%, rgba(255, 255, 255, .72), transparent 42%),
+    linear-gradient(112deg, transparent 58%, rgba(103, 84, 59, .025));
 }
 
 .postcard-frame {
@@ -149,8 +236,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
   height: 13.5cqw;
   overflow: visible;
   transform: rotate(-9deg);
-  opacity: .72;
-  animation: postcard-postmark-stamp 520ms cubic-bezier(.18,.82,.2,1.25) both;
+  opacity: .68;
+  mix-blend-mode: multiply;
+  animation: postcard-postmark-stamp 620ms cubic-bezier(.16,.78,.18,1.18) both;
 }
 
 .postcard-postmark-name {
@@ -185,25 +273,86 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 .postmark-meta { font-size: 1.38cqw; }
 
 .create-workspace {
-  background-color: rgba(238, 232, 220, .58);
+  position: relative;
+  overflow: hidden;
+  background-color: #f3efe7;
   background-image:
-    linear-gradient(rgba(49, 43, 37, .045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(49, 43, 37, .045) 1px, transparent 1px);
+    linear-gradient(rgba(91, 79, 65, .085) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(91, 79, 65, .085) 1px, transparent 1px);
   background-size: 24px 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75);
+  perspective: 1500px;
 }
 
-.home-postcard-float {
-  animation: home-postcard-float 6s ease-in-out infinite;
+.home-postcard-stack {
+  position: relative;
+  min-height: clamp(22rem, 50vw, 31rem);
+  padding-top: 12%;
   transform-origin: center;
+  animation: home-postcard-float 7s ease-in-out infinite;
 }
 
-.home-postcard-tilt {
-  transform: rotate(2.5deg);
-  transition: transform 420ms cubic-bezier(.2, .7, .2, 1);
+.home-postcard-back {
+  transform: translate(2%, -2%) rotate(2.2deg);
+  box-shadow: 9px 17px 38px rgba(49, 43, 37, .12);
+  transition: transform 520ms cubic-bezier(.2, .72, .2, 1);
 }
 
-.home-postcard-float:hover .home-postcard-tilt {
-  transform: rotate(1deg) translateY(-2px) scale(1.008);
+.home-letter-layer {
+  container-type: inline-size;
+  background: rgba(255, 253, 248, .74);
+  border: 1px solid rgba(49, 43, 37, .12);
+  box-shadow: 12px 22px 48px rgba(49, 43, 37, .12);
+  transform: translate(1%, -1%) rotate(1.8deg);
+  backdrop-filter: blur(2px);
+  transition: transform 620ms cubic-bezier(.2, .72, .2, 1);
+}
+
+.home-photo-postcard {
+  container-type: inline-size;
+  transform: translate(-3%, 11%) rotate(-1.6deg);
+  border: 1px solid rgba(49, 43, 37, .15);
+  box-shadow: 0 2px 2px rgba(49,43,37,.1), 17px 32px 60px rgba(49,43,37,.23);
+  transition: transform 520ms cubic-bezier(.2, .72, .2, 1), box-shadow 520ms ease;
+}
+
+.home-art-photo {
+  transform: translate(-5%, 18%) rotate(-3.4deg);
+}
+
+.home-photo-postcard::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(255,255,255,.7);
+  pointer-events: none;
+  content: "";
+}
+
+.home-postcard-stack:hover .home-postcard-back {
+  transform: translate(4%, -3%) rotate(2.8deg);
+}
+
+.home-postcard-stack:hover .home-photo-postcard {
+  transform: translate(-5%, 10%) rotate(-1deg) scale(1.006);
+  box-shadow: 0 3px 3px rgba(49,43,37,.09), 18px 34px 66px rgba(49,43,37,.23);
+}
+
+.home-art-stack:hover .home-letter-layer {
+  transform: translate(4%, -3%) rotate(2.5deg);
+}
+
+.home-art-stack:hover .home-art-photo {
+  transform: translate(-8%, 16%) rotate(-2.4deg) scale(1.006);
+}
+
+.home-art-line {
+  color: rgba(184, 73, 63, .68);
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.5));
+}
+
+.home-postcard-photo {
+  object-position: 60% center;
+  filter: saturate(.42) contrast(.9) brightness(.9) sepia(.08);
 }
 
 .stage-panel-enter {
@@ -395,9 +544,10 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 }
 
 @keyframes postcard-postmark-stamp {
-  0% { opacity: 0; transform: scale(1.7) rotate(-9deg); filter: blur(2px); }
-  65% { opacity: .82; transform: scale(.94) rotate(-9deg); filter: blur(0); }
-  100% { opacity: .72; transform: scale(1) rotate(-9deg); filter: blur(0); }
+  0% { opacity: 0; transform: translateY(-10px) scale(1.42) rotate(-11deg); filter: blur(1.8px); }
+  48% { opacity: .82; transform: translateY(1px) scale(.96) rotate(-9deg); filter: blur(.2px); }
+  70% { opacity: .61; transform: translateY(0) scale(1.025) rotate(-9deg); filter: blur(0); }
+  100% { opacity: .68; transform: translateY(0) scale(1) rotate(-9deg); filter: blur(0); }
 }
 
 @keyframes publish-postmark-stamp {
