@@ -284,6 +284,62 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
   perspective: 1500px;
 }
 
+.postcard-preview-zoom-content {
+  width: 100%;
+  transform-origin: 100% 0;
+  transition: transform 480ms cubic-bezier(.2, .72, .2, 1);
+}
+
+.postcard-preview-reset {
+  position: absolute;
+  top: 1rem;
+  left: 1rem;
+  z-index: 20;
+  min-height: 2.5rem;
+  padding: .55rem 1rem;
+  background: rgba(255, 253, 248, .92);
+  box-shadow: 0 8px 24px rgba(49, 43, 37, .14);
+  backdrop-filter: blur(8px);
+}
+
+@media (min-width: 768px) and (orientation: landscape) {
+  .postcard-editor-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
+    grid-template-areas:
+      "heading heading"
+      "preview toolbar"
+      "preview error"
+      "preview stamp"
+      "preview action";
+    column-gap: 1rem;
+    align-items: start;
+  }
+
+  .postcard-editor-heading { grid-area: heading; }
+  .postcard-editor-toolbar { grid-area: toolbar; }
+  .postcard-editor-error { grid-area: error; }
+  .postcard-stamp-controls {
+    grid-area: stamp;
+    max-height: calc(100dvh - 17rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .postcard-editor-preview {
+    grid-area: preview;
+    position: sticky;
+    top: 1rem;
+  }
+  .postcard-editor-action {
+    grid-area: action;
+    margin-top: 0;
+  }
+  .postcard-editor-action .button-primary { width: 100%; }
+  .postcard-editor-preview.is-stamp-focused .postcard-preview-zoom-content {
+    transform: scale(1.62);
+  }
+}
+
 .home-postcard-stack {
   position: relative;
   min-height: clamp(22rem, 50vw, 31rem);

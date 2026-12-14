@@ -433,6 +433,7 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
   const [isPublishing, setIsPublishing] = useState(false);
   const [isPhotoUploading, setIsPhotoUploading] = useState(false);
   const [isStampEditorOpen, setIsStampEditorOpen] = useState(false);
+  const [isStampPreviewFocused, setIsStampPreviewFocused] = useState(false);
   const [isStampUploading, setIsStampUploading] = useState(false);
   const [isLinkCopied, setIsLinkCopied] = useState(false);
   const [handwritingTool, setHandwritingTool] = useState<HandwritingTool>("pen");
@@ -909,12 +910,12 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
       <div key={draft.stage} className="stage-panel-enter mx-auto mt-7 w-full max-w-6xl">
         <input id={PHOTO_INPUT_ID} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="sr-only" onChange={handlePhotoChange} aria-describedby="photo-error" />
         <input id={STAMP_INPUT_ID} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" className="sr-only" onChange={handleStampPhotoChange} />
-        <section aria-labelledby="canvas-title">
-          <div className="mb-3 flex items-center justify-between px-1">
+        <section className="postcard-editor-layout" aria-labelledby="canvas-title">
+          <div className="postcard-editor-heading mb-3 flex items-center justify-between px-1">
             <div><p className="text-xs font-bold tracking-[0.16em] text-ink-soft">工作区</p><h2 id="canvas-title" className="mt-1 text-lg font-semibold">完整明信片</h2></div>
             <span className="text-xs text-ink-soft">{draft.layout === "landscape" ? "横版" : "竖版"}</span>
           </div>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ink/10 bg-white/40 p-2">
+          <div className="postcard-editor-toolbar mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-ink/10 bg-white/40 p-2">
             <div className="flex flex-wrap items-center gap-2">
               <div className="grid grid-cols-2 rounded-full bg-paper/80 p-1" aria-label="明信片版式">
                 {(["landscape", "portrait"] as PostcardLayout[]).map((layout) => <button key={layout} type="button" onClick={() => updateDraft("layout", layout)} aria-pressed={draft.layout === layout} className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${draft.layout === layout ? "bg-post-red text-white shadow-sm" : "text-ink-muted hover:text-ink"}`}>{layout === "landscape" ? "横版" : "竖版"}</button>)}
@@ -938,12 +939,12 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               ) : null}
             </div>
           </div>
-          {error ? <p id="photo-error" role="alert" className="mb-3 rounded-xl border border-post-red/20 bg-post-red/8 px-4 py-3 text-sm leading-6 text-post-red">{error}</p> : <span id="photo-error" />}
+          {error ? <p id="photo-error" role="alert" className="postcard-editor-error mb-3 rounded-xl border border-post-red/20 bg-post-red/8 px-4 py-3 text-sm leading-6 text-post-red">{error}</p> : <span id="photo-error" className="postcard-editor-error" />}
           {isStampEditorOpen ? (
-            <section className="mb-3 rounded-2xl border border-post-red/20 bg-white/65 p-4 shadow-[0_12px_30px_rgba(49,43,37,0.08)]" aria-label="自定义邮票">
+            <section className="postcard-stamp-controls mb-3 rounded-2xl border border-post-red/20 bg-white/65 p-4 shadow-[0_12px_30px_rgba(49,43,37,0.08)]" aria-label="自定义邮票">
               <div className="flex items-center justify-between gap-3">
                 <div><p className="text-xs font-bold tracking-[0.14em] text-post-red">邮票 DIY</p><h3 className="mt-1 font-semibold">设计你的专属邮票</h3></div>
-                <button type="button" onClick={() => setIsStampEditorOpen(false)} className="min-h-9 rounded-full border border-ink/15 px-4 text-sm font-semibold text-ink-muted">完成</button>
+                <button type="button" onClick={() => { setIsStampEditorOpen(false); setIsStampPreviewFocused(false); }} className="min-h-9 rounded-full border border-ink/15 px-4 text-sm font-semibold text-ink-muted">完成</button>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
                 {([
@@ -991,10 +992,13 @@ export function PostcardFrontWorkspace({ initialDraft }: { initialDraft: Readonl
               <button type="button" onClick={() => updateDraft("stamp", DEFAULT_STAMP)} className="mt-4 text-sm font-semibold text-post-red underline decoration-post-red/25 underline-offset-4">恢复默认邮票</button>
             </section>
           ) : null}
-          <div className="create-workspace postcard-light-stage rounded-3xl border border-ink/10 p-5 sm:p-8 lg:p-10">
-            <CombinedPostcardCanvas draft={draft} photoInputId={PHOTO_INPUT_ID} onPhotoError={handlePreviewError} onMessageChange={(message) => updateDraft("message", message)} onHandwritingChange={(strokes) => updateDraft("handwriting", strokes)} handwritingTool={handwritingTool} onEditStamp={() => setIsStampEditorOpen(true)} onSenderNameChange={(senderName) => updateDraft("senderName", senderName)} onRecipientNameChange={(recipientName) => updateDraft("recipientName", recipientName)} />
+          <div className={`postcard-editor-preview create-workspace postcard-light-stage rounded-3xl border border-ink/10 p-5 sm:p-8 lg:p-10 ${isStampPreviewFocused ? "is-stamp-focused" : ""}`}>
+            <div className="postcard-preview-zoom-content">
+              <CombinedPostcardCanvas draft={draft} photoInputId={PHOTO_INPUT_ID} onPhotoError={handlePreviewError} onMessageChange={(message) => updateDraft("message", message)} onHandwritingChange={(strokes) => updateDraft("handwriting", strokes)} handwritingTool={handwritingTool} onEditStamp={() => { setIsStampEditorOpen(true); setIsStampPreviewFocused(true); }} onSenderNameChange={(senderName) => updateDraft("senderName", senderName)} onRecipientNameChange={(recipientName) => updateDraft("recipientName", recipientName)} />
+            </div>
+            {isStampPreviewFocused ? <button type="button" onClick={() => setIsStampPreviewFocused(false)} className="postcard-preview-reset button-secondary" aria-label="回到完整明信片预览">回到全图</button> : null}
           </div>
-          <div className="mt-5 flex justify-end"><button type="button" onClick={() => goToStage("preview")} className="button-primary min-w-48">预览明信片</button></div>
+          <div className="postcard-editor-action mt-5 flex justify-end"><button type="button" onClick={() => goToStage("preview")} className="button-primary min-w-48">预览明信片</button></div>
         </section>
       </div>
       )}
