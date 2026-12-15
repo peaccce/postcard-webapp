@@ -157,9 +157,11 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 
 .postcard-writing-surface {
   background-color: #fffdf8;
-  background-image:
-    radial-gradient(ellipse at 12% 8%, rgba(255, 255, 255, .72), transparent 42%),
-    linear-gradient(112deg, transparent 58%, rgba(103, 84, 59, .025));
+  background-image: none;
+}
+
+.combined-postcard::after {
+  background: none;
 }
 
 .postcard-frame {
@@ -176,13 +178,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
 
 .typed-message-paper {
   background-image: linear-gradient(to bottom, transparent calc(100% - 1px), rgba(49, 43, 37, .13) calc(100% - 1px));
-  background-position: 0 .6cqw;
+  background-position: 0 -.4cqw;
   background-repeat: repeat-y;
   background-size: 100% 4.73cqw;
 }
 
 .typed-message-paper.portrait-message-area {
   background-size: 100% 6.88cqw;
+}
+
+.postcard-landscape .typed-message-paper > textarea,
+.postcard-landscape .typed-message-paper > p {
+  transform: translateY(-.55cqw);
 }
 
 .handwriting-input-area {
@@ -196,7 +203,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
   width: 16.55cqw;
   height: 16.55cqw;
   background-color: var(--post-red);
-  clip-path: polygon(0 7%,4% 7%,4% 2%,10% 2%,10% 7%,16% 7%,16% 2%,22% 2%,22% 7%,28% 7%,28% 2%,34% 2%,34% 7%,40% 7%,40% 2%,46% 2%,46% 7%,52% 7%,52% 2%,58% 2%,58% 7%,64% 7%,64% 2%,70% 2%,70% 7%,76% 7%,76% 2%,82% 2%,82% 7%,88% 7%,88% 2%,94% 2%,94% 7%,100% 7%,100% 93%,96% 93%,96% 98%,90% 98%,90% 93%,84% 93%,84% 98%,78% 98%,78% 93%,72% 93%,72% 98%,66% 98%,66% 93%,60% 93%,60% 98%,54% 98%,54% 93%,48% 93%,48% 98%,42% 98%,42% 93%,36% 93%,36% 98%,30% 98%,30% 93%,24% 93%,24% 98%,18% 98%,18% 93%,12% 93%,12% 98%,6% 98%,6% 93%,0 93%);
 }
 
 .stamp-label { font-size: 1.72cqw; }

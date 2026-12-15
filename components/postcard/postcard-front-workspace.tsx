@@ -21,6 +21,35 @@ const PHOTO_INPUT_ID = "postcard-photo";
 const STAMP_INPUT_ID = "postcard-stamp-photo";
 const DEFAULT_STAMP: StampDesign = { template: "classic", topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "沿途邮局", date: "", color: "red" } };
 
+function stampPerforationPoints() {
+  const points: Array<[number, number]> = [];
+  const start = .07;
+  const end = .93;
+  const inset = .07;
+  const outer = .02;
+  const step = (end - start) / 9;
+  points.push([start, inset]);
+  for (let index = 0; index < 9; index += 1) {
+    const offset = start + index * step;
+    points.push([offset + step * .2, inset], [offset + step * .2, outer], [offset + step * .8, outer], [offset + step * .8, inset], [offset + step, inset]);
+  }
+  for (let index = 0; index < 9; index += 1) {
+    const offset = start + index * step;
+    points.push([end, offset + step * .2], [1 - outer, offset + step * .2], [1 - outer, offset + step * .8], [end, offset + step * .8], [end, offset + step]);
+  }
+  for (let index = 0; index < 9; index += 1) {
+    const offset = end - index * step;
+    points.push([offset - step * .2, end], [offset - step * .2, 1 - outer], [offset - step * .8, 1 - outer], [offset - step * .8, end], [offset - step, end]);
+  }
+  for (let index = 0; index < 9; index += 1) {
+    const offset = end - index * step;
+    points.push([start, offset - step * .2], [outer, offset - step * .2], [outer, offset - step * .8], [start, offset - step * .8], [start, offset - step]);
+  }
+  return points;
+}
+
+const STAMP_CLIP_PATH = `polygon(${stampPerforationPoints().map(([x, y]) => `${x * 100}% ${y * 100}%`).join(",")})`;
+
 interface DraftAccess {
   id: string;
   editToken: string;
@@ -239,16 +268,16 @@ const stampColors: Record<Exclude<StampTemplate, "photo" | "date">, string> = {
   brown: "#8a6047",
 };
 
-function Stamp({ design, onEdit }: { design: StampDesign; onEdit?: () => void }) {
+function Stamp({ design, onEdit, compact = false }: { design: StampDesign; onEdit?: () => void; compact?: boolean }) {
   const isPhoto = design.template === "photo" && design.imageUrl;
   const backgroundColor = design.template === "date" ? "#9b6a45" : design.template === "photo" ? "#6f665c" : stampColors[design.template];
   const content = (
-    <div className="stamp relative grid shrink-0 place-items-center overflow-hidden" style={{ backgroundColor }}>
+    <div className="stamp relative grid shrink-0 place-items-center overflow-hidden" style={{ backgroundColor, clipPath: STAMP_CLIP_PATH, ...(compact ? { width: "13cqw", height: "13cqw" } : {}) }}>
       {isPhoto ? <Image src={design.imageUrl!} alt="自定义邮票图片" fill unoptimized sizes="120px" className="object-cover" /> : null}
       <div className={`relative z-10 grid h-[84%] w-[84%] place-items-center border border-white/70 text-center text-paper ${isPhoto ? "bg-black/20 [text-shadow:0_1px_4px_rgba(0,0,0,.65)]" : ""}`}>
-        <span className="stamp-label max-w-full truncate tracking-[0.12em]">{design.topText}</span>
-        <span className="stamp-number max-w-full truncate font-serif italic">{design.template === "date" ? (design.mainText || new Date().getFullYear()) : design.mainText}</span>
-        <span className="stamp-meta max-w-full truncate tracking-[0.16em]">{design.bottomText}</span>
+        <span className="stamp-label max-w-full truncate tracking-[0.12em]" style={compact ? { fontSize: "1.35cqw" } : undefined}>{design.topText}</span>
+        <span className="stamp-number max-w-full truncate font-serif italic" style={compact ? { marginBlock: "-1.08cqw", fontSize: "4.06cqw" } : undefined}>{design.template === "date" ? (design.mainText || new Date().getFullYear()) : design.mainText}</span>
+        <span className="stamp-meta max-w-full truncate tracking-[0.16em]" style={compact ? { fontSize: "1.22cqw" } : undefined}>{design.bottomText}</span>
       </div>
       {onEdit ? <span className="stamp-edit-hint absolute inset-x-0 bottom-[7%] z-20 text-center text-[1.25cqw] font-semibold text-white">点击 DIY</span> : null}
     </div>
@@ -257,11 +286,11 @@ function Stamp({ design, onEdit }: { design: StampDesign; onEdit?: () => void })
   return onEdit ? <button type="button" onClick={onEdit} className="stamp-edit-button shrink-0" aria-label="自定义邮票">{content}</button> : content;
 }
 
-function Postmark({ design }: { design: StampDesign["postmark"] }) {
+function Postmark({ design, compact = false }: { design: StampDesign["postmark"]; compact?: boolean }) {
   if (!design.applied) return null;
   const colors = { red: "#b8493f", blue: "#4f6686", brown: "#8a6047" };
   return (
-    <svg className="postcard-postmark" viewBox="0 0 250 140" role="img" aria-label={`邮戳：${design.text} ${design.date}`} style={{ color: colors[design.color] }}>
+    <svg className="postcard-postmark" viewBox="0 0 250 140" role="img" aria-label={`邮戳：${design.text} ${design.date}`} style={{ color: colors[design.color], ...(compact ? { top: "8.1cqw", right: "9.5cqw", width: "14cqw", height: "7.84cqw" } : {}) }}>
       <defs>
         <filter id="postmark-ink" x="-12%" y="-16%" width="124%" height="132%">
           <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="8" result="noise" />
@@ -335,7 +364,7 @@ function CombinedPostcardCanvas({
   ) : photoVisual;
 
   return (
-    <div className={`postcard postcard-object combined-postcard relative mx-auto flex w-full overflow-hidden ${portrait ? `aspect-[0.72/1] flex-col ${expandToContainer ? "max-w-none" : "max-w-md"}` : `aspect-[1.48/1] flex-row ${expandToContainer ? "max-w-none" : "max-w-2xl"}`}`} style={{ borderRadius: 0 }}>
+    <div className={`postcard postcard-object combined-postcard ${portrait ? "postcard-portrait" : "postcard-landscape"} relative mx-auto flex w-full overflow-hidden ${portrait ? `aspect-[0.72/1] flex-col ${expandToContainer ? "max-w-none" : "max-w-md"}` : `aspect-[1.48/1] flex-row ${expandToContainer ? "max-w-none" : "max-w-2xl"}`}`} style={{ borderRadius: 0 }}>
       <div className={`postcard-photo-surface relative shrink-0 overflow-hidden bg-[#f3f0e8] ${portrait ? "h-[46%] w-full" : "h-full w-1/2"}`}>{photoContent}</div>
       <div className={`postcard-writing-surface relative flex min-h-0 min-w-0 flex-1 flex-col ${portrait ? "p-[5cqw]" : "p-[3.8cqw]"}`}>
         <div className="relative z-10 flex min-h-[16.5cqw] items-start justify-between gap-[2cqw]">
@@ -348,8 +377,8 @@ function CombinedPostcardCanvas({
             ) : <p className={`mt-[2.1cqw] truncate text-ink ${portrait ? "text-[3.1cqw]" : "text-[2.15cqw]"}`}>To：{draft.recipientName || "收到明信片的你"}</p>}
           </div>
           <div className="relative flex shrink-0 items-start">
-            <Postmark design={draft.stamp.postmark} />
-            <Stamp design={draft.stamp} onEdit={onEditStamp} />
+            <Postmark design={draft.stamp.postmark} compact={!portrait} />
+            <Stamp design={draft.stamp} onEdit={onEditStamp} compact={!portrait} />
           </div>
         </div>
         <div

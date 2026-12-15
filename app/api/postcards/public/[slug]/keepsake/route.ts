@@ -37,15 +37,28 @@ function renderHandwriting(strokes: HandwritingStroke[], layout: "landscape" | "
 }
 
 function stampPolygonPoints(x: number, y: number, size: number) {
-  const points: Array<[number, number]> = [[0, .07]];
-  for (let index = 0; index < 10; index += 1) {
-    const start = index / 10;
-    points.push([start + .04, .07], [start + .04, .02], [start + .1, .02], [start + .1, .07]);
+  const points: Array<[number, number]> = [];
+  const start = .07;
+  const end = .93;
+  const inset = .07;
+  const outer = .02;
+  const step = (end - start) / 9;
+  points.push([start, inset]);
+  for (let index = 0; index < 9; index += 1) {
+    const offset = start + index * step;
+    points.push([offset + step * .2, inset], [offset + step * .2, outer], [offset + step * .8, outer], [offset + step * .8, inset], [offset + step, inset]);
   }
-  points.push([1, .93]);
-  for (let index = 9; index >= 0; index -= 1) {
-    const start = index / 10;
-    points.push([start + .06, .93], [start + .06, .98], [start, .98], [start, .93]);
+  for (let index = 0; index < 9; index += 1) {
+    const offset = start + index * step;
+    points.push([end, offset + step * .2], [1 - outer, offset + step * .2], [1 - outer, offset + step * .8], [end, offset + step * .8], [end, offset + step]);
+  }
+  for (let index = 0; index < 9; index += 1) {
+    const offset = end - index * step;
+    points.push([offset - step * .2, end], [offset - step * .2, 1 - outer], [offset - step * .8, 1 - outer], [offset - step * .8, end], [offset - step, end]);
+  }
+  for (let index = 0; index < 9; index += 1) {
+    const offset = end - index * step;
+    points.push([start, offset - step * .2], [outer, offset - step * .2], [outer, offset - step * .8], [start, offset - step * .8], [start, offset - step]);
   }
   return points.map(([pointX, pointY]) => `${x + pointX * size},${y + pointY * size}`).join(" ");
 }
@@ -56,11 +69,14 @@ function renderStamp(stamp: StampDesign, image: string | null, layout: "landscap
   const x = layout === "landscape" ? 1320 : 1245;
   const y = layout === "landscape" ? 95 : 1035;
   const photo = stamp.template === "photo" && image ? `<image href="${image}" x="${x}" y="${y}" width="220" height="220" preserveAspectRatio="xMidYMid slice" clip-path="url(#stampClip)"/>` : "";
-  const postmarkX = layout === "landscape" ? 1215 : 1140;
-  const postmarkY = layout === "landscape" ? 205 : 1150;
+  const postmarkX = layout === "landscape" ? 1245 : 1140;
+  const postmarkY = layout === "landscape" ? 335 : 1150;
   const outline = stampPolygonPoints(x, y, 220);
   const postmark = stamp.postmark?.applied ? `<g transform="translate(${postmarkX} ${postmarkY}) rotate(-9)" opacity=".68" stroke="${postmarkColors[stamp.postmark.color]}" fill="none"><ellipse cx="0" cy="0" rx="100" ry="68" stroke-width="5"/><ellipse cx="0" cy="0" rx="91" ry="59" stroke-width="2"/><line x1="-66" y1="3" x2="66" y2="3" stroke-width="1.5" opacity=".7"/><circle cx="0" cy="-48" r="4" fill="${postmarkColors[stamp.postmark.color]}" stroke="none"/><circle cx="0" cy="48" r="4" fill="${postmarkColors[stamp.postmark.color]}" stroke="none"/><text x="0" y="-6" text-anchor="middle" fill="${postmarkColors[stamp.postmark.color]}" stroke="none" font-size="24" font-family="serif">${escapeXml(stamp.postmark.text)}</text><text x="0" y="26" text-anchor="middle" fill="${postmarkColors[stamp.postmark.color]}" stroke="none" font-size="17">${escapeXml(stamp.postmark.date)}</text><path d="M88 -28c24-8 48 8 72 0s48 8 72 0M92 0c24-8 48 8 72 0s48 8 72 0M88 28c24-8 48 8 72 0s48 8 72 0" stroke-width="3" stroke-linecap="round"/></g>` : "";
-  return `<g><polygon points="${outline}" fill="${colors[stamp.template]}"/>${photo}<rect x="${x + 14}" y="${y + 14}" width="192" height="192" fill="none" stroke="#fffaf0" stroke-width="3" opacity=".8"/><text x="${x + 110}" y="${y + 52}" text-anchor="middle" fill="#fffaf0" font-size="24" letter-spacing="3">${escapeXml(stamp.topText)}</text><text x="${x + 110}" y="${y + 137}" text-anchor="middle" fill="#fffaf0" font-size="68" font-family="serif" font-style="italic">${escapeXml(stamp.mainText)}</text><text x="${x + 110}" y="${y + 184}" text-anchor="middle" fill="#fffaf0" font-size="22" letter-spacing="3">${escapeXml(stamp.bottomText)}</text></g>${postmark}`;
+  const stampContent = `<g><polygon points="${outline}" fill="${colors[stamp.template]}"/>${photo}<rect x="${x + 14}" y="${y + 14}" width="192" height="192" fill="none" stroke="#fffaf0" stroke-width="3" opacity=".8"/><text x="${x + 110}" y="${y + 52}" text-anchor="middle" fill="#fffaf0" font-size="24" letter-spacing="3">${escapeXml(stamp.topText)}</text><text x="${x + 110}" y="${y + 137}" text-anchor="middle" fill="#fffaf0" font-size="68" font-family="serif" font-style="italic">${escapeXml(stamp.mainText)}</text><text x="${x + 110}" y="${y + 184}" text-anchor="middle" fill="#fffaf0" font-size="22" letter-spacing="3">${escapeXml(stamp.bottomText)}</text></g>`;
+  return layout === "landscape"
+    ? `<g transform="translate(331 20.4) scale(.785)">${stampContent}</g><g transform="translate(570 51) scale(.58)">${postmark}</g>`
+    : `${stampContent}${postmark}`;
 }
 
 export async function GET(request: Request, context: KeepsakeRouteContext) {
@@ -78,19 +94,20 @@ export async function GET(request: Request, context: KeepsakeRouteContext) {
     // The portrait browser canvas naturally fits 30 CJK glyphs at its rendered
     // width. Keep the exported SVG on the same line boundaries.
     const messageLines = wrapPostcardMessage(postcard.message, layout, 10, landscape ? 18 : 30);
+    const landscapeLineHeight = Math.min(58, 490 / Math.max(messageLines.length, 1));
     const portraitLineHeight = Math.min(6.88, 44 / Math.max(wrapPostcardMessage(postcard.message, layout).length, 1)) * 16;
     const portraitFontSize = portraitLineHeight / 2.15;
     const portraitTextY = 1523 + (portraitLineHeight - portraitFontSize) / 2 + portraitFontSize * .86;
     const message = postcard.message_mode === "handwriting"
       ? renderHandwriting(postcard.handwriting || [], layout, portraitLineHeight)
-      : messageLines.map((line, index) => `<text x="${landscape ? 845 : 96}" y="${landscape ? 420 + index * 58 : portraitTextY + index * portraitLineHeight}" fill="#6f665c" font-size="${landscape ? 27 : portraitFontSize}" font-family="serif">${escapeXml(line)}</text>`).join("");
+      : messageLines.map((line, index) => `<text x="${landscape ? 845 : 96}" y="${landscape ? 413 + index * landscapeLineHeight : portraitTextY + index * portraitLineHeight}" fill="#6f665c" font-size="${landscape ? 27 : portraitFontSize}" font-family="serif">${escapeXml(line)}</text>`).join("");
     const photoBox = landscape ? { x: 40, y: 40, width: 760, height: 1000 } : { x: 65, y: 65, width: 1470, height: 875 };
     const frontContent = photo
       ? `<image href="${photo}" x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.width}" height="${photoBox.height}" preserveAspectRatio="xMidYMid slice" clip-path="url(#photoClip)"/>`
       : `<rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.width}" height="${photoBox.height}" fill="#f3f0e8"/><text x="${photoBox.x + photoBox.width / 2}" y="${photoBox.y + photoBox.height / 2}" text-anchor="middle" fill="#968c81" font-size="38">尚未选择照片</text>`;
     const stamp = postcard.stamp_design || { template: "classic", topText: "POSTCARD", mainText: "24", bottomText: "MOMENTS", postmark: { applied: false, text: "沿途邮局", date: "", color: "red" } };
     const rules = postcard.message_mode === "text"
-      ? Array.from({ length: messageLines.length }, (_, index) => `<line x1="${landscape ? 830 : 96}" y1="${landscape ? 435 + index * 58 : 1523 + (index + 1) * portraitLineHeight}" x2="${landscape ? 1540 : 1504}" y2="${landscape ? 435 + index * 58 : 1523 + (index + 1) * portraitLineHeight}" stroke="#6f665c" stroke-width="1.5" opacity=".13"/>`).join("")
+      ? Array.from({ length: messageLines.length }, (_, index) => `<line x1="${landscape ? 830 : 96}" y1="${landscape ? 435 + index * landscapeLineHeight : 1523 + (index + 1) * portraitLineHeight}" x2="${landscape ? 1540 : 1504}" y2="${landscape ? 435 + index * landscapeLineHeight : 1523 + (index + 1) * portraitLineHeight}" stroke="#6f665c" stroke-width="1.5" opacity=".13"/>`).join("")
       : "";
     const stampClip = landscape ? { x: 1320, y: 95 } : { x: 1245, y: 1035 };
     const commonDefs = `<defs><clipPath id="photoClip"><rect x="${photoBox.x}" y="${photoBox.y}" width="${photoBox.width}" height="${photoBox.height}"/></clipPath><clipPath id="stampClip"><polygon points="${stampPolygonPoints(stampClip.x, stampClip.y, 220)}"/></clipPath><filter id="paperShadow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#465759" flood-opacity=".18"/></filter></defs>`;
