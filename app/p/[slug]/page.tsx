@@ -17,7 +17,7 @@ export const instant = false;
 
 function ServiceUnavailable({ slug }: { slug: string }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-paper px-4 text-ink">
+    <main className="site-paper grid min-h-screen place-items-center px-4 text-ink">
       <section className="w-full max-w-lg rounded-3xl border border-ink/10 bg-white/45 p-8 text-center shadow-[0_16px_45px_rgba(49,43,37,0.06)]">
         <p className="eyebrow">明信片暂时没有送达</p>
         <h1 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">连接刚刚中断了</h1>
@@ -42,7 +42,7 @@ export default async function ReceivedPostcardPage({ params }: { params: Promise
   if (!result) notFound();
   if (result.link.status === "revoked") {
     return (
-      <main className="grid min-h-screen place-items-center bg-paper px-4 text-ink">
+      <main className="site-paper grid min-h-screen place-items-center px-4 text-ink">
         <section className="w-full max-w-lg rounded-3xl border border-ink/10 bg-white/45 p-8 text-center shadow-[0_16px_45px_rgba(49,43,37,0.06)]">
           <p className="eyebrow">链接已撤回</p>
           <h1 className="mt-3 text-2xl font-semibold tracking-[-0.03em]">这张明信片已经被寄件人撤回</h1>
@@ -72,7 +72,7 @@ export default async function ReceivedPostcardPage({ params }: { params: Promise
   };
 
   return (
-    <main className="paper-studio min-h-screen px-4 pb-16 text-ink sm:px-8 lg:px-10">
+    <main className="site-paper min-h-screen px-4 pb-16 text-ink sm:px-8 lg:px-10">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between py-4 sm:py-5">
         <Link href="/" className="inline-flex min-h-11 items-center text-sm font-semibold tracking-[0.12em] text-ink">电子明信片</Link>
         <span className="text-xs text-ink-soft">已送达</span>

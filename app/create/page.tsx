@@ -19,7 +19,7 @@ function ArrowLeftIcon() {
 
 export default function CreatePage() {
   return (
-    <main className="paper-studio min-h-screen text-ink">
+    <main className="site-paper min-h-screen text-ink">
       <header className="border-b border-ink/10 bg-paper/80 backdrop-blur-sm">
         <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(2.75rem,1fr)_auto_minmax(2.75rem,1fr)] items-center px-4 py-3 sm:px-8 sm:py-4 lg:px-10">
           <Link href="/" className="inline-flex min-h-11 min-w-11 items-center gap-2 justify-self-start whitespace-nowrap text-sm font-semibold text-ink-muted transition-colors hover:text-ink">

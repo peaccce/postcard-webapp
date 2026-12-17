@@ -35,7 +35,8 @@ body {
   background-color: var(--paper);
   background-image:
     radial-gradient(circle at 15% 20%, rgba(255,255,255,.72), transparent 24rem),
-    radial-gradient(ellipse at 82% 72%, rgba(132, 116, 91, .055), transparent 38rem);
+    radial-gradient(rgba(49,43,37,.045) .55px, transparent .55px);
+  background-size: auto, 5px 5px;
   color: var(--ink);
   font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
 }
@@ -43,6 +44,16 @@ body {
 ::selection { background: rgba(184,73,63,.2); }
 a, button { -webkit-tap-highlight-color: transparent; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outline-offset: 3px; }
+
+.site-paper,
+.home-original,
+.paper-studio {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(circle at 15% 20%, rgba(255,255,255,.72), transparent 24rem),
+    radial-gradient(rgba(49,43,37,.045) .55px, transparent .55px);
+  background-size: auto, 5px 5px;
+}
 
 .home-paper {
   background-color: #f4f1e9;
@@ -52,17 +63,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
     linear-gradient(rgba(244, 241, 233, .42), rgba(244, 241, 233, .42)),
     url("/textures/pressed-writing-paper.png");
   background-size: auto, auto, auto, 768px 512px;
-  background-blend-mode: normal, normal, normal, multiply;
-}
-
-.paper-studio {
-  background-color: #f1ede5;
-  background-image:
-    radial-gradient(ellipse at 16% 8%, rgba(255, 255, 255, .68), transparent 36rem),
-    radial-gradient(ellipse at 86% 62%, rgba(125, 109, 84, .07), transparent 44rem),
-    linear-gradient(rgba(241, 237, 229, .5), rgba(241, 237, 229, .5)),
-    url("/textures/pressed-writing-paper.png");
-  background-size: auto, auto, auto, 820px 547px;
   background-blend-mode: normal, normal, normal, multiply;
 }
 
@@ -344,6 +344,28 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--post-red); outl
   .postcard-editor-preview.is-stamp-focused .postcard-preview-zoom-content {
     transform: scale(1.62);
   }
+}
+
+.home-postcard-float {
+  animation: home-postcard-float 6s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.home-postcard-tilt {
+  border-color: rgba(49,43,37,.14);
+  border-radius: 1.5rem;
+  background-color: #fffaf0;
+  background-image:
+    linear-gradient(105deg, rgba(255,255,255,.35), transparent 38%),
+    radial-gradient(rgba(49,43,37,.07) .5px, transparent .65px);
+  background-size: auto, 4px 4px;
+  box-shadow: 0 2px 0 rgba(255,255,255,.8) inset, 0 24px 55px rgba(49,43,37,.18);
+  transform: rotate(2.5deg);
+  transition: transform 420ms cubic-bezier(.2, .7, .2, 1);
+}
+
+.home-postcard-float:hover .home-postcard-tilt {
+  transform: rotate(1deg) translateY(-2px) scale(1.008);
 }
 
 .home-postcard-stack {

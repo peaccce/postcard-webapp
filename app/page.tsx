@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 
 const steps = [
@@ -25,7 +24,7 @@ function ArrowDownIcon() {
 
 export default function Home() {
   return (
-    <main className="home-paper min-h-screen overflow-hidden">
+    <main className="home-original min-h-screen overflow-hidden">
       <section id="top" className="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 px-4 pb-16 pt-8 sm:gap-12 sm:px-8 sm:pb-20 sm:pt-16 lg:grid-cols-[0.88fr_1.12fr] lg:gap-16 lg:px-10 lg:pb-28 lg:pt-20">
         <div className="relative z-10 max-w-xl">
           <p className="mb-5 flex items-center gap-2 text-sm font-medium tracking-[0.14em] text-post-red"><span className="h-px w-7 bg-current" />把路上的片刻，认真收好</p>
@@ -37,38 +36,24 @@ export default function Home() {
           </div>
         </div>
 
-        <div className="relative mx-auto w-full max-w-[620px] px-1 py-3 sm:px-0 sm:py-5 lg:py-10" aria-label="电子明信片正反面叠放预览">
+        <div className="relative mx-auto w-full max-w-[620px] px-1 py-3 sm:px-0 sm:py-5 lg:py-10" aria-label="电子明信片效果预览">
           <div className="absolute -left-16 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full bg-post-red/8 blur-3xl" />
-          <div className="home-postcard-stack home-art-stack">
-            <div className="home-letter-layer absolute right-[1%] top-0 aspect-[1.42/1] w-[82%] overflow-hidden" aria-hidden="true">
-              <div className="absolute inset-[7%] border border-ink/10">
-                <p className="absolute -left-[2%] top-[4%] font-serif text-[13cqw] leading-none text-ink/[.045]">途中</p>
-                <p className="absolute right-[7%] top-[11%] text-[1.15cqw] tracking-[.32em] text-post-red/70">POSTCARD / 024</p>
-                <div className="absolute right-[7%] top-[24%] h-px w-[34%] bg-post-red/35" />
-                <p className="absolute right-[7%] top-[29%] font-serif text-[2cqw] italic leading-[1.8] text-ink-muted/70">落日很慢，<br />浪声也很轻。</p>
-                <div className="postmark absolute bottom-[9%] right-[8%] opacity-45"><span>沿途邮局</span><span className="postmark-meta tracking-[0.18em]">DEC · 03</span></div>
+          <div className="home-postcard-float">
+            <div className="postcard home-postcard-tilt relative aspect-[1.48/1] w-full overflow-hidden">
+              <div className="postcard-frame flex flex-col justify-between border border-ink/10">
+                <div className="postcard-row flex items-start justify-between">
+                  <div><p className="postcard-kicker font-semibold text-post-red">ALONG THE WAY</p><p className="postcard-title font-serif italic text-ink">把沿途的风景寄给你</p></div>
+                  <div className="stamp grid shrink-0 place-items-center"><div className="grid h-[84%] w-[84%] place-items-center border border-white/70 text-center text-paper"><span className="stamp-label tracking-[0.12em]">POSTCARD</span><span className="stamp-number font-serif italic">24</span><span className="stamp-meta tracking-[0.16em]">MOMENTS</span></div></div>
+                </div>
+                <div className="postcard-bottom flex items-end justify-between">
+                  <div className="postcard-message max-w-[65%] text-ink-muted"><p>今天的落日很好看，</p><p>想把这一程的风景与你分享。</p></div>
+                  <div className="postmark" aria-hidden="true"><span>沿途邮局</span><span className="postmark-meta tracking-[0.18em]">DEC · 03</span></div>
+                </div>
               </div>
             </div>
-
-            <figure className="home-photo-postcard home-art-photo relative z-10 aspect-[1.3/1] w-[76%] overflow-hidden bg-[#fffdf8] p-[1.4%]">
-              <div className="relative h-full overflow-hidden bg-[#83827c]">
-                <Image src="/images/coastal-sunset-postcard.png" alt="海边落日" fill priority sizes="(max-width: 1024px) 90vw, 560px" className="home-postcard-photo object-cover" />
-                <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(42,50,51,.04),rgba(42,46,45,.23))]" />
-                <figcaption className="absolute inset-y-0 left-0 flex w-[25%] flex-col justify-between bg-[#efe9de]/88 px-[7%] py-[8%] backdrop-blur-[1px]">
-                  <span className="text-[1.05cqw] tracking-[.28em] text-post-red">FROM<br />THE COAST</span>
-                  <span className="font-serif text-[2.35cqw] leading-[1.55] text-ink [writing-mode:vertical-rl]">海风经过这里</span>
-                  <span className="text-[.9cqw] tracking-[.18em] text-ink-soft">03 / 12</span>
-                </figcaption>
-              </div>
-            </figure>
-            <svg className="home-art-line pointer-events-none absolute inset-0 z-20 h-full w-full overflow-visible" viewBox="0 0 620 480" aria-hidden="true">
-              <path d="M72 385C188 332 274 350 366 287C440 236 465 149 558 118" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              <circle cx="72" cy="385" r="4" fill="currentColor" />
-              <circle cx="558" cy="118" r="4" fill="#f4f1e9" stroke="currentColor" strokeWidth="1.4" />
-            </svg>
-            <span className="absolute bottom-[12%] right-[2%] z-30 text-[.62rem] tracking-[.28em] text-post-red/75 [writing-mode:vertical-rl]">A MOMENT ALONG THE WAY</span>
           </div>
-          <div className="absolute bottom-[4%] left-[8%] -z-10 h-20 w-[84%] rounded-full bg-ink/15 blur-2xl" />
+          <div className="absolute -bottom-1 left-5 -z-10 h-20 w-[88%] rotate-[-2deg] rounded-full bg-ink/15 blur-2xl" />
+          <p className="mt-7 text-center text-xs tracking-[0.16em] text-ink-soft">收藏沿途，也分享沿途</p>
         </div>
       </section>
 
@@ -88,7 +73,7 @@ export default function Home() {
       </section>
 
       <footer className="mx-auto flex w-full max-w-6xl flex-col gap-3 border-t border-ink/10 px-4 py-8 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
-        <p>电子明信片 · 把路上的片刻认真收好</p><p>Made for small, meaningful moments.</p>
+        <p>电子明信片 · 把路上的片刻认真收好</p><p>Made for moments along the way.</p>
       </footer>
     </main>
   );
