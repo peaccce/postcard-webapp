@@ -34,6 +34,9 @@ export default function Home() {
             <Link href="/create" className="button-primary w-full sm:w-auto">开始制作<SparkIcon /></Link>
             <a href="#how-it-works" className="button-secondary w-full sm:w-auto">看看怎么做<ArrowDownIcon /></a>
           </div>
+          <p className="mt-4 text-center text-xs font-medium leading-6 tracking-[0.04em] text-ink-soft sm:text-left sm:text-sm">
+            无需注册 · 手机也能制作 · 对方打开链接即可阅读
+          </p>
         </div>
 
         <div className="relative mx-auto w-full max-w-[620px] px-1 py-3 sm:px-0 sm:py-5 lg:py-10" aria-label="电子明信片效果预览">
