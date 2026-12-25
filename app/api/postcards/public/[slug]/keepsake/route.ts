@@ -79,7 +79,7 @@ function renderStamp(stamp: StampDesign, image: string | null, layout: "landscap
     : `${stampContent}${postmark}`;
 }
 
-export async function GET(request: Request, context: KeepsakeRouteContext) {
+export async function GET(_request: Request, context: KeepsakeRouteContext) {
   if (!isSupabaseConfigured()) return apiError("Supabase 尚未配置。", 503);
   try {
     const { slug } = await context.params;
@@ -89,8 +89,7 @@ export async function GET(request: Request, context: KeepsakeRouteContext) {
     const [photo, stampPhoto] = await Promise.all([imageDataUrl(postcard.photo_path), imageDataUrl(postcard.stamp_design?.imagePath || null)]);
     const layout = postcard.layout_orientation || "landscape";
     const landscape = layout === "landscape";
-    const requestedFrameColor = new URL(request.url).searchParams.get("frameColor") || "";
-    const frameColor = /^#[0-9a-f]{6}$/i.test(requestedFrameColor) ? requestedFrameColor : "#c7d7d8";
+    const frameColor = "#bac7cd";
     // The portrait browser canvas naturally fits 30 CJK glyphs at its rendered
     // width. Keep the exported SVG on the same line boundaries.
     const messageLines = wrapPostcardMessage(postcard.message, layout, 10, landscape ? 18 : 30);

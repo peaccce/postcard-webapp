@@ -115,40 +115,6 @@ function formatFileSize(size: number) {
   return `${(size / 1024 / 1024).toFixed(1)} MB`;
 }
 
-async function dominantPhotoColor(source: string) {
-  const image = new window.Image();
-  image.crossOrigin = "anonymous";
-  image.src = source;
-  await image.decode();
-
-  const canvas = document.createElement("canvas");
-  canvas.width = 48;
-  canvas.height = 48;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("无法读取照片颜色。");
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-  const buckets = new Map<string, { count: number; red: number; green: number; blue: number }>();
-  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-  for (let index = 0; index < pixels.length; index += 4) {
-    if (pixels[index + 3] < 180) continue;
-    const red = pixels[index];
-    const green = pixels[index + 1];
-    const blue = pixels[index + 2];
-    const key = `${Math.floor(red / 24)}-${Math.floor(green / 24)}-${Math.floor(blue / 24)}`;
-    const bucket = buckets.get(key) || { count: 0, red: 0, green: 0, blue: 0 };
-    bucket.count += 1;
-    bucket.red += red;
-    bucket.green += green;
-    bucket.blue += blue;
-    buckets.set(key, bucket);
-  }
-
-  const dominant = [...buckets.values()].sort((left, right) => right.count - left.count)[0];
-  if (!dominant) throw new Error("无法读取照片颜色。");
-  const channel = (total: number) => Math.round(total / dominant.count).toString(16).padStart(2, "0");
-  return `#${channel(dominant.red)}${channel(dominant.green)}${channel(dominant.blue)}`;
-}
 
 function strokePath(points: HandwritingPoint[]) {
   if (points.length === 1) return `M ${points[0].x} ${points[0].y} l 0.1 0`;
@@ -1056,15 +1022,7 @@ export function PostcardViewer({ postcard }: { postcard: Readonly<PersistedPostc
     try {
       setIsSavingImage(true);
       setSaveImageError(null);
-      let frameColor = "#c7d7d8";
-      if (postcard.photo?.objectUrl) {
-        try {
-          frameColor = await dominantPhotoColor(postcard.photo.objectUrl);
-        } catch {
-          // Keep the neutral fallback when a remote image blocks pixel access.
-        }
-      }
-      const response = await fetch(`/api/postcards/public/${postcard.publicSlug}/keepsake?frameColor=${encodeURIComponent(frameColor)}`);
+      const response = await fetch(`/api/postcards/public/${postcard.publicSlug}/keepsake`);
       if (!response.ok) throw new Error(await readApiError(response, "暂时无法生成图片。"));
       const svgUrl = URL.createObjectURL(await response.blob());
       const image = new window.Image();

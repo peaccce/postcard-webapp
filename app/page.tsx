@@ -2,7 +2,7 @@ import Link from "next/link";
 
 const steps = [
   { label: "选择照片", description: "放进一张想分享的风景，或留住某个日常瞬间。" },
-  { label: "写下心意", description: "像写纸质明信片一样，认真留下一段话。" },
+  { label: "写下心意", description: "写下想说的话，点一下邮票，就能自定义邮票和邮戳。" },
   { label: "预览分享", description: "确认正反两面，让这份问候以最舒服的样子抵达。" },
 ];
 
@@ -35,7 +35,7 @@ export default function Home() {
             <a href="#how-it-works" className="button-secondary w-full sm:w-auto">看看怎么做<ArrowDownIcon /></a>
           </div>
           <p className="mt-4 text-center text-xs font-medium leading-6 tracking-[0.04em] text-ink-soft sm:text-left sm:text-sm">
-            无需注册 · 手机也能制作 · 对方打开链接即可阅读
+            无需注册 · 邮票和邮戳可自定义 · 对方打开链接即可阅读
           </p>
         </div>
 
