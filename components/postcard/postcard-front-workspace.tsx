@@ -396,14 +396,15 @@ function CombinedPostcardCanvas({
           ) : onMessageChange ? (
             <textarea aria-label="明信片正文" value={draft.message} onChange={(event) => onMessageChange(event.target.value)} maxLength={160} className="relative z-10 h-full w-full resize-none overflow-hidden bg-transparent px-[1cqw] py-[.6cqw] font-serif text-ink-muted outline-none placeholder:italic placeholder:text-ink-soft" style={messageTextStyle} placeholder="在这里写下想说的话。" />
           ) : (
-            <p
-              className="relative z-10 px-[1cqw] font-serif text-ink-muted"
-              style={{
-                ...messageTextStyle,
-                backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent calc(${messageLineHeight}cqw - 1px), rgba(49, 43, 37, .13) calc(${messageLineHeight}cqw - 1px), rgba(49, 43, 37, .13) ${messageLineHeight}cqw)`,
-              }}
-            >
-              {displayedMessageLines.map((line, index) => <span key={`${index}-${line}`} className="block whitespace-pre">{line || "\u00a0"}</span>)}
+            <p className="relative z-10 font-serif text-ink-muted" style={messageTextStyle}>
+              {displayedMessageLines.map((line, index) => (
+                <span
+                  key={`${index}-${line}`}
+                  className="block h-[1lh] whitespace-pre border-b border-ink/15 px-[1cqw]"
+                >
+                  {line || "\u00a0"}
+                </span>
+              ))}
             </p>
           )}
         </div>
